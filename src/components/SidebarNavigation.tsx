@@ -1,7 +1,5 @@
 import React from 'react';
-import { 
-  ShieldCheck,
-  Circle,
+import {
   Menu,
   X,
   ChevronLeft,
@@ -11,11 +9,10 @@ import {
   Briefcase,
   Users
 } from 'lucide-react';
-import { ActiveTab, WireframeMode } from '../types';
+import { ActiveTab } from '../types';
 
 interface SidebarNavigationProps {
   taskCount?: number;
-  wireframeMode?: WireframeMode;
   isOpen: boolean;
   onToggleSidebar: () => void;
   activeTab: ActiveTab;
@@ -49,7 +46,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
             {isOpen ? <X className="w-5 h-5 stroke-[2.5]" /> : <Menu className="w-5 h-5 stroke-[2.5]" />}
           </button>
 
-          {/* Brand Name (Two-line brand text) */}
+          Brand Name (Two-line brand text)
           <div>
             <h1 className="text-sm font-black text-teal-900 font-sans leading-none">
               Sangam Wealth
@@ -63,7 +60,7 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
       {/* Backdrop overlay for mobile drawer */}
       {isOpen && (
-        <div 
+        <div
           onClick={onToggleSidebar}
           className="fixed inset-0 bg-teal-950/40 backdrop-blur-xs z-40 lg:hidden transition-opacity"
         />
@@ -91,11 +88,10 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                     key={item.id}
                     onClick={() => onTabChange(item.id)}
                     title={item.label}
-                    className={`p-2.5 rounded-xl transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-teal-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-teal-900 hover:bg-teal-50'
-                    }`}
+                    className={`p-2.5 rounded-xl transition-all cursor-pointer ${isActive
+                      ? 'bg-teal-600 text-white shadow-xs'
+                      : 'text-slate-500 hover:text-teal-900 hover:bg-teal-50'
+                      }`}
                   >
                     <Icon className="w-4 h-4 stroke-[2.5]" />
                   </button>
@@ -111,16 +107,15 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
       )}
 
       {/* Left Sidebar Panel (Responsive: drawer on mobile, sticky sidebar on desktop) */}
-      <aside 
-        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen bg-white border-r border-teal-100 flex flex-col justify-between shrink-0 shadow-xl lg:shadow-xs transition-all duration-300 ease-in-out ${
-          isOpen 
-            ? 'w-72 translate-x-0' 
-            : 'w-72 -translate-x-full lg:hidden'
-        }`}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen bg-white border-r border-teal-100 flex flex-col justify-between shrink-0 shadow-xl lg:shadow-xs transition-all duration-300 ease-in-out ${isOpen
+          ? 'w-72 translate-x-0'
+          : 'w-72 -translate-x-full lg:hidden'
+          }`}
       >
         {/* Top Header & Brand */}
         <div className="p-5 space-y-6 flex-1 flex flex-col overflow-y-auto scrollbar-none">
-          
+
           {/* Brand Title & Hamburger Close Button (Two-line text) */}
           <div className="flex items-center justify-between pb-4 border-b border-teal-100">
             <div>
@@ -151,11 +146,10 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onTabChange(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-teal-600 text-white shadow-xs font-bold'
-                      : 'text-slate-600 hover:text-teal-900 hover:bg-slate-100/80'
-                  }`}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${isActive
+                    ? 'bg-teal-600 text-white shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-teal-900 hover:bg-slate-100/80'
+                    }`}
                 >
                   <Icon className="w-4 h-4 stroke-[2.5]" />
                   <span>{item.label}</span>
@@ -167,17 +161,6 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
         {/* Bottom Profile Section */}
         <div className="p-4 m-3 bg-teal-50/80 rounded-2xl border border-teal-200/80 space-y-3 shrink-0">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] font-black text-teal-700 uppercase tracking-widest flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-teal-600" />
-              <span>Active Operator</span>
-            </span>
-            <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-100/80 px-2 py-0.5 rounded-full">
-              <Circle className="w-2 h-2 fill-emerald-500 text-emerald-500 animate-pulse" />
-              <span>Online</span>
-            </span>
-          </div>
-
           <div className="flex items-center gap-3 pt-1">
             <div className="relative shrink-0">
               <div className="w-10 h-10 rounded-xl bg-teal-800 text-white font-black text-xs flex items-center justify-center shadow-xs ring-2 ring-teal-600/30">

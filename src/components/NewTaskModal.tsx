@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Plus, Clock, Building2, User } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Task, Client, RemoteTeamMember, TaskPriority } from '../types';
 
 interface NewTaskModalProps {
@@ -55,7 +55,7 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl max-w-lg w-full border border-teal-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
-        
+
         {/* Header */}
         <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between">
           <h3 className="font-bold text-slate-900 text-sm">Create New Remote Task</h3>

@@ -1,33 +1,20 @@
 import React, { useState } from 'react';
-import { 
-  BarChart3, 
-  TrendingUp, 
-  AlertCircle, 
-  CheckCircle2, 
-  Clock, 
-  Globe2, 
-  Award, 
-  Sparkles, 
-  Zap, 
-  Users, 
-  ShieldAlert,
-  FileText
+import {
+  Globe2,
+  Sparkles,
+  Users,
 } from 'lucide-react';
-import { RemoteTeamMember, Task, WireframeMode } from '../types';
+import { RemoteTeamMember, Task } from '../types';
 
 interface PerformanceTrackerModuleProps {
   teamMembers: RemoteTeamMember[];
   tasks: Task[];
-  wireframeMode: WireframeMode;
-  showAnnotations: boolean;
   onFetchAiInsights: () => void;
 }
 
 export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> = ({
   teamMembers,
   tasks,
-  wireframeMode,
-  showAnnotations,
   onFetchAiInsights,
 }) => {
   const [selectedMember, setSelectedMember] = useState<RemoteTeamMember | null>(null);
@@ -41,7 +28,7 @@ export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> =
 
   return (
     <div className="space-y-6">
-      
+
       {/* Top Banner & Quick Metrics */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-teal-100 shadow-sm space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -85,22 +72,6 @@ export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> =
         </div>
       </div>
 
-      {/* UX Annotation Callout Card (If showAnnotations toggled) */}
-      {showAnnotations && (
-        <div className="bg-teal-50/90 border-l-4 border-teal-600 p-3.5 rounded-r-xl font-mono text-xs text-teal-950 shadow-xs flex items-start gap-3">
-          <FileText className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold block uppercase tracking-wider text-[11px] text-teal-800">
-              [UX WIREFRAME SPEC: TEAM PERFORMANCE & WORKLOAD HEATMAP]
-            </span>
-            <p className="mt-0.5 text-teal-900 text-[11px] leading-relaxed">
-              Provides manager visibility into individual workload capacities, preventing burnout for remote engineers.
-              Color-coded capacities highlight overloaded members (&gt;100% capacity) vs available bandwidth.
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Workload Capacity Heatmap Banner */}
       <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
@@ -125,11 +96,10 @@ export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> =
               <div
                 key={member.id}
                 onClick={() => setSelectedMember(member)}
-                className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
-                  isOverloaded
-                    ? 'bg-amber-50/70 border-amber-300'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-teal-400 hover:bg-teal-50/20'
-                }`}
+                className={`p-3.5 rounded-xl border transition-all cursor-pointer ${isOverloaded
+                  ? 'bg-amber-50/70 border-amber-300'
+                  : 'bg-slate-50/80 border-slate-200 hover:border-teal-400 hover:bg-teal-50/20'
+                  }`}
               >
                 <div className="flex items-center gap-2">
                   <img
@@ -152,9 +122,8 @@ export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> =
                   </div>
                   <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${
-                        isOverloaded ? 'bg-amber-500' : 'bg-teal-600'
-                      }`}
+                      className={`h-full rounded-full ${isOverloaded ? 'bg-amber-500' : 'bg-teal-600'
+                        }`}
                       style={{ width: `${Math.min(100, capPct)}%` }}
                     ></div>
                   </div>
@@ -178,17 +147,9 @@ export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> =
           return (
             <div
               key={member.id}
-              className={`bg-white rounded-2xl p-5 border border-slate-200 border-l-4 border-l-teal-500 transition-all hover:shadow-md flex flex-col justify-between ${
-                wireframeMode === 'blueprint' ? 'font-mono' : ''
-              }`}
+              className={`bg-white rounded-2xl p-5 border border-slate-200 border-l-4 border-l-teal-500 transition-all hover:shadow-md flex flex-col justify-between`}
             >
               <div>
-                {wireframeMode === 'blueprint' && (
-                  <div className="text-[9px] text-teal-600 font-mono mb-2 uppercase font-black flex items-center justify-between">
-                    <span>[COMP: MemberPerformance_Card]</span>
-                    <span>ID: {member.id}</span>
-                  </div>
-                )}
 
                 {/* Member Header */}
                 <div className="flex items-start gap-3.5 mb-3">
@@ -199,13 +160,12 @@ export const PerformanceTrackerModule: React.FC<PerformanceTrackerModuleProps> =
                       className="w-12 h-12 rounded-2xl object-cover ring-2 ring-teal-500/30"
                     />
                     <span
-                      className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full ring-2 ring-white ${
-                        member.status === 'Active Focus'
-                          ? 'bg-emerald-500'
-                          : member.status === 'In Deep Work'
+                      className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full ring-2 ring-white ${member.status === 'Active Focus'
+                        ? 'bg-emerald-500'
+                        : member.status === 'In Deep Work'
                           ? 'bg-amber-500'
                           : 'bg-slate-400'
-                      }`}
+                        }`}
                     ></span>
                   </div>
 

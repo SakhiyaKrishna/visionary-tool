@@ -2,8 +2,8 @@ import './globals.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'DevAgency Workspace Manager',
-  description: 'AI-Powered Project & Remote Team Operating System for Agencies',
+  title: 'Workspace management & Team Operating System',
+  description: 'A lightweight, web-based workspace management and team operating system for remote teams. Manage tasks, clients, leads, and performance metrics in one place.',
 };
 
 export default function RootLayout({

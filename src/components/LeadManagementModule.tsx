@@ -1,23 +1,13 @@
 import React, { useState } from 'react';
-import { 
-  Users, 
-  Plus, 
-  Search, 
-  Filter, 
-  TrendingUp, 
-  PhoneCall, 
-  Mail, 
-  Building2, 
-  Calendar, 
-  DollarSign, 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  Sparkles,
-  ArrowRight,
-  MoreVertical
+import {
+  Users,
+  Plus,
+  Search,
+  PhoneCall,
+  Mail,
+  Building2,
+  XCircle,
 } from 'lucide-react';
-import { WireframeMode } from '../types';
 
 export interface Lead {
   id: string;
@@ -102,12 +92,10 @@ const INITIAL_LEADS: Lead[] = [
 ];
 
 interface LeadManagementModuleProps {
-  wireframeMode?: WireframeMode;
   showAnnotations?: boolean;
 }
 
 export const LeadManagementModule: React.FC<LeadManagementModuleProps> = ({
-  wireframeMode,
 }) => {
   const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
   const [searchQuery, setSearchQuery] = useState('');
@@ -250,11 +238,10 @@ export const LeadManagementModule: React.FC<LeadManagementModuleProps> = ({
             <button
               key={status}
               onClick={() => setSelectedStatus(status)}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all text-nowrap cursor-pointer ${
-                selectedStatus === status
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-900'
-              }`}
+              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all text-nowrap cursor-pointer ${selectedStatus === status
+                ? 'bg-teal-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-900'
+                }`}
             >
               {status === 'all' ? 'All Leads' : status}
             </button>
@@ -343,7 +330,7 @@ export const LeadManagementModule: React.FC<LeadManagementModuleProps> = ({
           <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl border border-teal-100 space-y-5 animate-scale-up">
             <div className="flex items-center justify-between border-b border-teal-100 pb-3">
               <h3 className="text-lg font-black text-teal-950">Add New Lead</h3>
-              <button 
+              <button
                 onClick={() => setIsAddModalOpen(false)}
                 className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
               >

@@ -1,26 +1,23 @@
 import React from 'react';
-import { 
-  CheckSquare, 
-  Briefcase, 
-  Clock, 
-  Sparkles, 
-  TrendingUp, 
-  AlertCircle, 
-  CheckCircle2, 
+import {
+  CheckSquare,
+  Briefcase,
+  Clock,
+  Sparkles,
+  TrendingUp,
+  AlertCircle,
   ArrowRight,
   Plus,
   Users,
   ShieldCheck,
-  Calendar,
   Layers
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, ActiveTab, WireframeMode } from '../types';
+import { Task, Client, RemoteTeamMember, ActiveTab } from '../types';
 
 interface HomePageProps {
   tasks: Task[];
   clients: Client[];
   teamMembers: RemoteTeamMember[];
-  wireframeMode: WireframeMode;
   onNavigate: (tab: ActiveTab) => void;
   onOpenNewTaskModal: () => void;
   onSelectTask: (task: Task) => void;
@@ -30,7 +27,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   tasks,
   clients,
   teamMembers,
-  wireframeMode,
   onNavigate,
   onOpenNewTaskModal,
   onSelectTask,
@@ -71,7 +67,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-teal-300" />
               <span>Sangam Wealth Private Limited • Operational Dashboard</span>
             </div>
-            
+
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
               {greeting}, Alex! 👋
             </h1>
@@ -105,7 +101,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 2. Key Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* In Progress Tasks */}
-        <div 
+        <div
           onClick={() => onNavigate('tasks')}
           className="bg-white rounded-2xl p-5 border border-teal-100 shadow-xs hover:shadow-md transition-all cursor-pointer group hover:border-teal-300"
         >
@@ -126,7 +122,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Urgent Attention */}
-        <div 
+        <div
           onClick={() => onNavigate('tasks')}
           className="bg-white rounded-2xl p-5 border border-rose-100 shadow-xs hover:shadow-md transition-all cursor-pointer group hover:border-rose-300"
         >
@@ -147,7 +143,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Active Clients */}
-        <div 
+        <div
           onClick={() => onNavigate('clients')}
           className="bg-white rounded-2xl p-5 border border-teal-100 shadow-xs hover:shadow-md transition-all cursor-pointer group hover:border-teal-300"
         >
@@ -168,7 +164,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Retainer Hours Usage */}
-        <div 
+        <div
           onClick={() => onNavigate('performance')}
           className="bg-white rounded-2xl p-5 border border-teal-100 shadow-xs hover:shadow-md transition-all cursor-pointer group hover:border-teal-300"
         >
@@ -191,10 +187,10 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 3. Primary Workspace Modules Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         {/* Main Section: Task Board Quick Access & Recent Urgent Tasks (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          
+
           {/* Featured Task Management Card */}
           <div className="bg-white rounded-3xl p-6 border border-teal-100 shadow-sm relative overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
@@ -243,8 +239,8 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="mt-6 space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider px-1">
                 <span>Active Work Items</span>
-                <button 
-                  onClick={() => onNavigate('tasks')} 
+                <button
+                  onClick={() => onNavigate('tasks')}
                   className="text-teal-600 hover:text-teal-800 font-semibold cursor-pointer lowercase"
                 >
                   view all {tasks.length} tasks →
@@ -263,10 +259,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                       className="p-3.5 bg-slate-50 hover:bg-teal-50/50 rounded-xl border border-slate-200/80 hover:border-teal-200 transition-all cursor-pointer flex items-center justify-between gap-3 group"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                          task.priority === 'urgent' ? 'bg-rose-500' :
+                        <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${task.priority === 'urgent' ? 'bg-rose-500' :
                           task.priority === 'high' ? 'bg-amber-500' : 'bg-teal-500'
-                        }`} />
+                          }`} />
                         <div className="min-w-0">
                           <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-teal-900">
                             {task.title}
@@ -298,7 +293,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         {/* Right Sidebar: Quick Modules & Team Overview */}
         <div className="space-y-6">
-          
+
           {/* Quick Shortcuts */}
           <div className="bg-white rounded-3xl p-6 border border-teal-100 shadow-sm space-y-4">
             <h3 className="text-sm font-black text-teal-950 uppercase tracking-wider flex items-center gap-2">

@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Clock, 
-  User, 
-  Building2, 
-  CheckSquare, 
-  Plus, 
-  AlertCircle, 
-  Check, 
-  Calendar,
+import {
+  X,
+  AlertCircle,
+  Check,
   MessageSquare,
-  Tag,
   UserCheck,
   ArrowRight
 } from 'lucide-react';
@@ -162,7 +155,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl max-w-2xl w-full border border-teal-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
-        
+
         {/* Header */}
         <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -180,7 +173,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
 
         {/* Content Body */}
         <div className="p-6 space-y-5 text-xs font-sans max-h-[80vh] overflow-y-auto">
-          
+
           {/* Title */}
           <div>
             <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">Task Title</label>
@@ -368,9 +361,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                   className="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-teal-50/50 border border-slate-200 transition-colors cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
-                      sub.completed ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
-                    }`}>
+                    <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${sub.completed ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
+                      }`}>
                       {sub.completed && <Check className="w-3 h-3 stroke-[3]" />}
                     </div>
                     <span className={`text-xs ${sub.completed ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}`}>
@@ -409,7 +401,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </span>
               </div>
               <span className="text-[10px] font-mono font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                {(currentTask.comments || []).length} { (currentTask.comments || []).length === 1 ? 'Note' : 'Notes' }
+                {(currentTask.comments || []).length} {(currentTask.comments || []).length === 1 ? 'Note' : 'Notes'}
               </span>
             </div>
 

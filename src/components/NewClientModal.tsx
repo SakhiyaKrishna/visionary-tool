@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Building2, DollarSign, Clock, Mail } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Client } from '../types';
 
 interface NewClientModalProps {
@@ -51,7 +51,7 @@ export const NewClientModal: React.FC<NewClientModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl max-w-md w-full border border-teal-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
-        
+
         {/* Header */}
         <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between">
           <h3 className="font-bold text-slate-900 text-sm">Add New Client Account</h3>

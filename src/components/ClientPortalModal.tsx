@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Building2, Clock, CheckCircle2, Star, Send, ExternalLink, ShieldCheck } from 'lucide-react';
+import { X, CheckCircle2, Star, Send, ShieldCheck } from 'lucide-react';
 import { Client, Task } from '../types';
 
 interface ClientPortalModalProps {
@@ -30,7 +30,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-2xl max-w-2xl w-full border border-teal-300 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
-        
+
         {/* Top Wireframe Banner Header */}
         <div className="bg-teal-900 text-white p-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -53,7 +53,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
 
         {/* Body */}
         <div className="p-6 space-y-5 text-xs font-sans max-h-[80vh] overflow-y-auto">
-          
+
           {/* Retainer Usage Gauge Card */}
           <div className="bg-teal-50 p-4 rounded-xl border border-teal-200 space-y-2">
             <div className="flex items-center justify-between">

@@ -1,29 +1,15 @@
 import React, { useState } from 'react';
-import { 
-  Building2, 
-  Clock, 
-  TrendingUp, 
-  AlertTriangle, 
-  CheckCircle2, 
-  ExternalLink, 
-  Mail, 
-  Sparkles, 
-  Plus, 
-  Globe, 
-  DollarSign, 
-  FileText,
-  UserCheck,
-  ChevronRight,
-  Send,
+import {
+  AlertTriangle,
+  Sparkles,
+  Plus,
   Eye
 } from 'lucide-react';
-import { Client, Task, WireframeMode } from '../types';
+import { Client, Task } from '../types';
 
 interface ClientManagementModuleProps {
   clients: Client[];
   tasks: Task[];
-  wireframeMode: WireframeMode;
-  showAnnotations: boolean;
   onOpenNewClientModal: () => void;
   onGenerateAiReport: (client: Client) => void;
   onSelectClientPortal: (client: Client) => void;
@@ -32,8 +18,6 @@ interface ClientManagementModuleProps {
 export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
   clients,
   tasks,
-  wireframeMode,
-  showAnnotations,
   onOpenNewClientModal,
   onGenerateAiReport,
   onSelectClientPortal,
@@ -57,7 +41,7 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      
+
       {/* Metrics Banner */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-teal-100 shadow-sm space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -103,22 +87,6 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
         </div>
       </div>
 
-      {/* UX Annotation Callout (If showAnnotations toggled) */}
-      {showAnnotations && (
-        <div className="bg-teal-50/90 border-l-4 border-teal-600 p-3.5 rounded-r-xl font-mono text-xs text-teal-950 shadow-xs flex items-start gap-3">
-          <FileText className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold block uppercase tracking-wider text-[11px] text-teal-800">
-              [UX WIREFRAME SPEC: CLIENT MANAGEMENT & PORTAL]
-            </span>
-            <p className="mt-0.5 text-teal-900 text-[11px] leading-relaxed">
-              Provides real-time visibility into client retainer usage against allocated monthly allowances.
-              Features 1-click Gemini AI client status email generator and an external Client Portal wireframe view.
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Client Accounts Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {clients.map((client) => {
@@ -129,21 +97,11 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
           return (
             <div
               key={client.id}
-              className={`bg-white rounded-2xl p-5 border border-slate-200 border-l-4 ${
-                client.healthStatus === 'At Risk' ? 'border-l-rose-500' : 'border-l-teal-500'
-              } transition-all hover:shadow-md flex flex-col justify-between relative ${
-                wireframeMode === 'blueprint' ? 'font-mono' : ''
-              }`}
+              className={`bg-white rounded-2xl p-5 border border-slate-200 border-l-4 ${client.healthStatus === 'At Risk' ? 'border-l-rose-500' : 'border-l-teal-500'
+                } transition-all hover:shadow-md flex flex-col justify-between relative `}
             >
               {/* Card Header */}
               <div>
-                {wireframeMode === 'blueprint' && (
-                  <div className="text-[9px] text-teal-600 font-mono mb-2 uppercase font-black flex items-center justify-between">
-                    <span>[COMP: ClientAccount_Card]</span>
-                    <span>ID: {client.id}</span>
-                  </div>
-                )}
-
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div>
                     <span className="text-[10px] font-black uppercase text-teal-900 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 tracking-wider">
@@ -167,9 +125,8 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
                   </div>
                   <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        isHighBurn ? 'bg-amber-500' : 'bg-teal-600'
-                      }`}
+                      className={`h-full rounded-full transition-all duration-500 ${isHighBurn ? 'bg-amber-500' : 'bg-teal-600'
+                        }`}
                       style={{ width: `${Math.min(100, burnPct)}%` }}
                     ></div>
                   </div>

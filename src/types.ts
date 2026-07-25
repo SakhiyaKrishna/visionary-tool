@@ -1,5 +1,5 @@
-export type TaskStatus = 'backlog' | 'todo' | 'in_progress' | 'review' | 'done';
-export type TaskPriority = 'urgent' | 'high' | 'medium' | 'low';
+export type TaskStatus = "backlog" | "todo" | "in_progress" | "review" | "done";
+export type TaskPriority = "urgent" | "high" | "medium" | "low";
 
 export interface Subtask {
   id: string;
@@ -13,7 +13,7 @@ export interface TaskComment {
   authorAvatar?: string;
   text: string;
   createdAt: string;
-  type?: 'reassignment' | 'general';
+  type?: "reassignment" | "general";
   fromAssignee?: string;
   toAssignee?: string;
 }
@@ -43,8 +43,8 @@ export interface Client {
   id: string;
   name: string;
   industry: string;
-  tier: 'Enterprise Retainer' | 'Growth Retainer' | 'Project Based';
-  status: 'Active' | 'Onboarding' | 'Review';
+  tier: "Enterprise Retainer" | "Growth Retainer" | "Project Based";
+  status: "Active" | "Onboarding" | "Review";
   contactName: string;
   contactEmail: string;
   timezone: string;
@@ -52,7 +52,7 @@ export interface Client {
   hoursUsedThisMonth: number;
   hourlyRate: number;
   npsScore: number;
-  healthStatus: 'Excellent' | 'Good' | 'At Risk';
+  healthStatus: "Excellent" | "Good" | "At Risk";
   activeProjectsCount: number;
   contractRenewalDate: string;
   communicationNote: string;
@@ -66,7 +66,7 @@ export interface RemoteTeamMember {
   location: string;
   timezone: string;
   utcOffset: number; // e.g. -5, +1, +9
-  status: 'Active Focus' | 'In Deep Work' | 'In Client Sync' | 'Away';
+  status: "Active Focus" | "In Deep Work" | "In Client Sync" | "Away";
   capacityWeeklyHours: number;
   assignedHoursThisWeek: number;
   velocityScore: number; // e.g., 95%
@@ -81,9 +81,15 @@ export interface RemoteTeamMember {
   };
 }
 
-export type WireframeMode = 'interactive' | 'blueprint';
-export type ActiveTab = 'home' | 'tasks' | 'clients' | 'leads' | 'performance' | 'checkins' | 'spec_tokens';
-export type TaskViewMode = 'kanban' | 'list' | 'timeline';
+export type ActiveTab =
+  | "home"
+  | "tasks"
+  | "clients"
+  | "leads"
+  | "performance"
+  | "checkins"
+  | "spec_tokens";
+export type TaskViewMode = "kanban" | "list" | "timeline";
 
 export interface WireframeAnnotation {
   id: string;

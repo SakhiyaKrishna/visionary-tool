@@ -1,27 +1,22 @@
 import React, { useState } from 'react';
-import { 
-  INITIAL_CLIENTS, 
-  INITIAL_TASKS, 
-  INITIAL_TEAM_MEMBERS 
+import {
+  INITIAL_CLIENTS,
+  INITIAL_TASKS,
+  INITIAL_TEAM_MEMBERS
 } from './mockData';
-import { 
+import {
   ActiveTab,
-  Client, 
-  RemoteTeamMember, 
-  Task, 
-  TaskStatus, 
-  WireframeMode 
+  Client,
+  RemoteTeamMember,
+  Task,
+  TaskStatus,
 } from './types';
-import { WireframeInspector } from './components/WireframeInspector';
 import { SidebarNavigation } from './components/SidebarNavigation';
-import { HeaderNavbar } from './components/HeaderNavbar';
 import { HomePage } from './components/HomePage';
 import { TaskManagementModule } from './components/TaskManagementModule';
 import { ClientManagementModule } from './components/ClientManagementModule';
 import { LeadManagementModule } from './components/LeadManagementModule';
 import { PerformanceTrackerModule } from './components/PerformanceTrackerModule';
-import { RemoteCheckinsModule } from './components/RemoteCheckinsModule';
-import { SpecTokensModule } from './components/SpecTokensModule';
 import { TaskModal } from './components/TaskModal';
 import { NewTaskModal } from './components/NewTaskModal';
 
@@ -33,11 +28,6 @@ export default function App() {
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [clients] = useState<Client[]>(INITIAL_CLIENTS);
   const [teamMembers] = useState<RemoteTeamMember[]>(INITIAL_TEAM_MEMBERS);
-
-  // Wireframe Inspector Settings
-  const [wireframeMode, setWireframeMode] = useState<WireframeMode>('interactive');
-  const [showGrid, setShowGrid] = useState<boolean>(false);
-  const [showAnnotations, setShowAnnotations] = useState<boolean>(true);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -74,36 +64,14 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen bg-teal-50/30 text-slate-900 font-sans antialiased selection:bg-teal-200 selection:text-teal-900 relative ${
-      wireframeMode === 'blueprint' ? 'font-mono' : ''
-    }`}>
-      
-      {/* 12-Column Layout Grid Overlay */}
-      {showGrid && (
-        <div className="fixed inset-0 pointer-events-none z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-12 gap-4 h-full opacity-15">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="bg-teal-600 h-full border-x border-teal-700"></div>
-          ))}
-        </div>
-      )}
-
-      {/* 1. Top Wireframe Inspector Bar */}
-      <WireframeInspector
-        wireframeMode={wireframeMode}
-        showGrid={showGrid}
-        showAnnotations={showAnnotations}
-        onToggleMode={(mode) => setWireframeMode(mode)}
-        onToggleGrid={() => setShowGrid(!showGrid)}
-        onToggleAnnotations={() => setShowAnnotations(!showAnnotations)}
-      />
+    <div className={`min-h-screen bg-teal-50/30 text-slate-900 font-sans antialiased selection:bg-teal-200 selection:text-teal-900 relative`}>
 
       {/* 2. Main Flex Container: Left Sidebar Navigation & Right Workspace */}
       <div className="flex flex-col lg:flex-row min-h-[calc(100vh-45px)]">
-        
+
         {/* Left Side Navigation Bar */}
         <SidebarNavigation
           taskCount={tasks.length}
-          wireframeMode={wireframeMode}
           isOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           activeTab={activeTab}
@@ -112,9 +80,6 @@ export default function App() {
 
         {/* Right Workspace Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          
-          {/* Top Navbar */}
-          <HeaderNavbar />
 
           {/* Main View Area */}
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
@@ -123,7 +88,6 @@ export default function App() {
                 tasks={tasks}
                 clients={clients}
                 teamMembers={teamMembers}
-                wireframeMode={wireframeMode}
                 onNavigate={(tab) => setActiveTab(tab)}
                 onOpenNewTaskModal={() => setIsNewTaskModalOpen(true)}
                 onSelectTask={(task) => setSelectedTask(task)}
@@ -135,8 +99,6 @@ export default function App() {
                 tasks={tasks}
                 clients={clients}
                 teamMembers={teamMembers}
-                wireframeMode={wireframeMode}
-                showAnnotations={showAnnotations}
                 searchQuery={searchQuery}
                 onSelectTask={(task) => setSelectedTask(task)}
                 onUpdateTaskStatus={handleUpdateTaskStatus}
@@ -148,18 +110,14 @@ export default function App() {
               <ClientManagementModule
                 clients={clients}
                 tasks={tasks}
-                wireframeMode={wireframeMode}
-                showAnnotations={showAnnotations}
-                onOpenNewClientModal={() => {}}
-                onGenerateAiReport={() => {}}
-                onSelectClientPortal={() => {}}
+                onOpenNewClientModal={() => { }}
+                onGenerateAiReport={() => { }}
+                onSelectClientPortal={() => { }}
               />
             )}
 
             {activeTab === 'leads' && (
               <LeadManagementModule
-                wireframeMode={wireframeMode}
-                showAnnotations={showAnnotations}
               />
             )}
 
@@ -167,30 +125,15 @@ export default function App() {
               <PerformanceTrackerModule
                 teamMembers={teamMembers}
                 tasks={tasks}
-                wireframeMode={wireframeMode}
-                showAnnotations={showAnnotations}
-                onFetchAiInsights={() => {}}
+                onFetchAiInsights={() => { }}
               />
-            )}
-
-            {activeTab === 'checkins' && (
-              <RemoteCheckinsModule
-                teamMembers={teamMembers}
-                wireframeMode={wireframeMode}
-                showAnnotations={showAnnotations}
-                onAddStandupCheckin={() => {}}
-              />
-            )}
-
-            {activeTab === 'spec_tokens' && (
-              <SpecTokensModule />
             )}
           </main>
         </div>
       </div>
 
       {/* Modals */}
-      
+
       {/* Task Details Modal */}
       {selectedTask && (
         <TaskModal
