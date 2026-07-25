@@ -1,0 +1,6 @@
+{
+  "name": "TealWork Remote Operations Wireframes",
+  "description": "Interactive Task Operations Engine with left sidebar navigation, task management board, filters, and user profile management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

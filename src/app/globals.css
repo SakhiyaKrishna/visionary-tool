@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  
+  /* Color Theme Palette */
+  --color-white: #FFFFFF;
+  --color-slate-50: #F8F9FA;
+
+  /* Teal Palette Shades */
+  --color-teal-50: #E0F7F7;
+  --color-teal-100: #C2F0F0;
+  --color-teal-200: #80DEEA;
+  --color-teal-300: #4DD0E1;
+  --color-teal-400: #00BCD4;
+  --color-teal-500: #00ACC1;
+  --color-teal-600: #0097A7;
+  --color-teal-700: #009688;
+  --color-teal-800: #00796B;
+  --color-teal-900: #004D40;
+  --color-teal-950: #00251A;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #F8F9FA;
+  color: #0f172a;
+}
