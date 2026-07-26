@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, CheckCircle2, Star, Send, ShieldCheck } from 'lucide-react';
-import { Client, Task } from '../types';
+import { Client, Task } from '../../types';
 
 interface ClientPortalModalProps {
   client: Client;

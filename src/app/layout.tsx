@@ -2,7 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Workspace management & Team Operating System',
+  title: 'Workspace & Team Management System',
   description: 'A lightweight, web-based workspace management and team operating system for remote teams. Manage tasks, clients, leads, and performance metrics in one place.',
 };
 

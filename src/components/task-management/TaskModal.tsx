@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 import {
   X,
+  Clock,
+  User,
+  Building2,
+  CheckSquare,
+  Plus,
   AlertCircle,
   Check,
+  Calendar,
   MessageSquare,
+  Tag,
   UserCheck,
   ArrowRight
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskComment } from '../types';
+import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskComment } from '../../types';
 
 interface TaskModalProps {
   task: Task;
@@ -198,11 +205,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 onChange={(e) => handleStatusChange(e.target.value as TaskStatus)}
                 className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1.5 font-semibold focus:ring-2 focus:ring-teal-500/20"
               >
-                <option value="backlog">Backlog</option>
-                <option value="todo">To Do</option>
-                <option value="in_progress">In Progress</option>
-                <option value="review">Client Review</option>
-                <option value="done">Completed</option>
+                <option value="todo">Todo</option>
+                <option value="in_progress">InProgress</option>
+                <option value="on_hold">On hold</option>
+                <option value="in_review">InReview</option>
+                <option value="waiting_client">Waiting for client response</option>
+                <option value="waiting_amc">Waiting for AMC Response</option>
+                <option value="completed">Completed</option>
+                <option value="archived">Delete / archive</option>
               </select>
             </div>
 

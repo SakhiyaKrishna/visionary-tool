@@ -6,13 +6,15 @@ import {
   Sparkles,
   TrendingUp,
   AlertCircle,
+  CheckCircle2,
   ArrowRight,
   Plus,
   Users,
   ShieldCheck,
+  Calendar,
   Layers
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, ActiveTab } from '../types';
+import { Task, Client, RemoteTeamMember, ActiveTab } from '../../types';
 
 interface HomePageProps {
   tasks: Task[];
@@ -44,8 +46,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   // Task statistics
   const totalTasks = tasks.length;
   const inProgressTasks = tasks.filter((t) => t.status === 'in_progress');
-  const reviewTasks = tasks.filter((t) => t.status === 'review');
-  const doneTasks = tasks.filter((t) => t.status === 'done');
+  const reviewTasks = tasks.filter((t) => t.status === 'in_review' || t.status === 'review');
+  const doneTasks = tasks.filter((t) => t.status === 'completed' || t.status === 'done');
   const urgentTasks = tasks.filter((t) => t.priority === 'urgent');
 
   // Client stats
@@ -218,7 +220,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             {/* Task Status Columns Snapshot */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5">
               {[
-                { status: 'backlog', label: 'Backlog', count: tasks.filter((t) => t.status === 'backlog').length, color: 'bg-slate-100 text-slate-700' },
                 { status: 'todo', label: 'To Do', count: tasks.filter((t) => t.status === 'todo').length, color: 'bg-amber-50 text-amber-800 border border-amber-200' },
                 { status: 'in_progress', label: 'In Progress', count: tasks.filter((t) => t.status === 'in_progress').length, color: 'bg-teal-50 text-teal-800 border border-teal-200' },
                 { status: 'review', label: 'Review', count: tasks.filter((t) => t.status === 'review').length, color: 'bg-purple-50 text-purple-800 border border-purple-200' },

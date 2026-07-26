@@ -1,4 +1,15 @@
-export type TaskStatus = "backlog" | "todo" | "in_progress" | "review" | "done";
+export type TaskStatus =
+  | "todo"
+  | "in_progress"
+  | "on_hold"
+  | "in_review"
+  | "completed"
+  | "archived"
+  | "waiting_client"
+  | "waiting_amc"
+  | "review"
+  | "done";
+
 export type TaskPriority = "urgent" | "high" | "medium" | "low";
 
 export interface Subtask {

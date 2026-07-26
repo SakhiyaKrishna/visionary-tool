@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskPriority } from '../types';
+import { X, Plus, Clock, Building2, User } from 'lucide-react';
+import { Task, Client, RemoteTeamMember, TaskPriority, TaskStatus } from '../../types';
 
 interface NewTaskModalProps {
   clients: Client[];
@@ -20,6 +20,7 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
   const [clientId, setClientId] = useState(clients[0]?.id || '');
   const [assigneeId, setAssigneeId] = useState('unassigned');
   const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [status, setStatus] = useState<TaskStatus>('todo');
   const [taskType, setTaskType] = useState('Feature');
   const [startDate, setStartDate] = useState('2026-07-24');
   const [dueDate, setDueDate] = useState('2026-08-05');
@@ -37,7 +38,7 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
     onCreateTask({
       title: title.trim(),
       description: description.trim(),
-      status: 'todo',
+      status,
       priority,
       clientId,
       assigneeId,
@@ -110,7 +111,25 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Status Stage</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-semibold"
+              >
+                <option value="todo">Todo</option>
+                <option value="in_progress">InProgress</option>
+                <option value="on_hold">On hold</option>
+                <option value="in_review">InReview</option>
+                <option value="waiting_client">Waiting for client response</option>
+                <option value="waiting_amc">Waiting for AMC Response</option>
+                <option value="completed">Completed</option>
+                <option value="archived">Delete / archive</option>
+              </select>
+            </div>
+
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Task Type</label>
               <select

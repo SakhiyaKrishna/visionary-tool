@@ -5,7 +5,7 @@ import {
   Plus,
   Eye
 } from 'lucide-react';
-import { Client, Task } from '../types';
+import { Client, Task } from '../../types';
 
 interface ClientManagementModuleProps {
   clients: Client[];

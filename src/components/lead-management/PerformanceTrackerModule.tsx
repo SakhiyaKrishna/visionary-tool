@@ -4,7 +4,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { RemoteTeamMember, Task } from '../types';
+import { RemoteTeamMember, Task } from '../../types';
 
 interface PerformanceTrackerModuleProps {
   teamMembers: RemoteTeamMember[];

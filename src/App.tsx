@@ -11,14 +11,14 @@ import {
   Task,
   TaskStatus,
 } from './types';
-import { SidebarNavigation } from './components/SidebarNavigation';
-import { HomePage } from './components/HomePage';
-import { TaskManagementModule } from './components/TaskManagementModule';
-import { ClientManagementModule } from './components/ClientManagementModule';
-import { LeadManagementModule } from './components/LeadManagementModule';
-import { PerformanceTrackerModule } from './components/PerformanceTrackerModule';
-import { TaskModal } from './components/TaskModal';
-import { NewTaskModal } from './components/NewTaskModal';
+import { SidebarNavigation } from './components/navigation/SidebarNavigation';
+import { HomePage } from './components/home/HomePage';
+import { TaskManagementModule } from './components/task-management/TaskManagementModule';
+import { ClientManagementModule } from './components/client-management/ClientManagementModule';
+import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
+import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
+import { TaskModal } from './components/task-management/TaskModal';
+import { NewTaskModal } from './components/task-management/NewTaskModal';
 
 export default function App() {
   // Global Navigation State
