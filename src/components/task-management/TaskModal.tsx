@@ -12,9 +12,12 @@ import {
   MessageSquare,
   Tag,
   UserCheck,
-  ArrowRight
+  ArrowRight,
+  ChevronDown,
+  Save,
+  Trash2
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskComment } from '../../types';
+import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskComment, TaskType } from '../../types';
 
 interface TaskModalProps {
   task: Task;
@@ -31,9 +34,19 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   onClose,
   onUpdateTask,
 }) => {
-  const [currentTask, setCurrentTask] = useState<Task>(task);
+  // Original task reference for diffing on save
+  const [originalTask] = useState<Task>(task);
+  // Working draft state
+  const [draftTask, setDraftTask] = useState<Task>(task);
+
   const [newSubtaskTitle, setNewSubtaskTitle] = useState<string>('');
-  const [hoursToAdd, setHoursToAdd] = useState<string>('1');
+
+  // Logged-in user is Alex Vance (as shown in profile section)
+  const activeUser = teamMembers.find((m) => m.name.toLowerCase().includes('alex')) || {
+    id: 'user-alex',
+    name: 'Alex Vance',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+  };
 
   // Reassignment dialog states
   const [pendingAssigneeId, setPendingAssigneeId] = useState<string | null>(null);
@@ -41,17 +54,30 @@ export const TaskModal: React.FC<TaskModalProps> = ({
   const [showReassignModal, setShowReassignModal] = useState<boolean>(false);
   const [reassignError, setReassignError] = useState<string>('');
 
-  const client = clients.find((c) => c.id === currentTask.clientId);
-  const assignee = teamMembers.find((m) => m.id === currentTask.assigneeId);
+  const formatStatusLabel = (s: TaskStatus) => {
+    switch (s) {
+      case 'todo': return 'Todo';
+      case 'in_progress': return 'InProgress';
+      case 'on_hold': return 'On hold';
+      case 'in_review': return 'InReview';
+      case 'waiting_client': return 'Waiting for client response';
+      case 'waiting_amc': return 'Waiting for AMC Response';
+      case 'completed': return 'Completed';
+      case 'archived': return 'Delete / archive';
+      default: return s;
+    }
+  };
 
+  // Handle initiate reassignment modal
   const handleInitiateReassign = (newAssigneeId: string) => {
-    if (newAssigneeId === currentTask.assigneeId) return;
+    if (newAssigneeId === draftTask.assigneeId) return;
     setPendingAssigneeId(newAssigneeId);
     setReassignNotes('');
     setReassignError('');
     setShowReassignModal(true);
   };
 
+  // Confirm reassignment modal
   const handleConfirmReassignment = () => {
     if (!pendingAssigneeId) return;
     if (!reassignNotes.trim()) {
@@ -59,7 +85,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       return;
     }
 
-    const oldMember = teamMembers.find((m) => m.id === currentTask.assigneeId);
+    const oldMember = teamMembers.find((m) => m.id === draftTask.assigneeId);
     const newMember = teamMembers.find((m) => m.id === pendingAssigneeId);
 
     const nowFormatted = new Date().toLocaleString('en-US', {
@@ -71,30 +97,26 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       hour12: true,
     });
 
-    const newComment: TaskComment = {
-      id: `comment-${Date.now()}`,
-      authorName: oldMember?.name || 'System User',
-      authorAvatar: oldMember?.avatar,
+    const reassignLogComment: TaskComment = {
+      id: `comment-reassign-${Date.now()}`,
+      authorName: activeUser.name,
+      authorAvatar: activeUser.avatar,
       text: reassignNotes.trim(),
       createdAt: nowFormatted,
       type: 'reassignment',
-      fromAssignee: oldMember?.name || 'Previous Assignee',
-      toAssignee: newMember?.name || 'New Assignee',
+      fromAssignee: oldMember?.name || 'Unassigned',
+      toAssignee: newMember?.name || 'Unassigned',
     };
 
-    const existingComments = currentTask.comments || [];
-    const updatedComments = [newComment, ...existingComments];
+    const existingComments = draftTask.comments || [];
+    const updatedComments = [reassignLogComment, ...existingComments];
 
-    const updated: Task = {
-      ...currentTask,
+    setDraftTask((prev) => ({
+      ...prev,
       assigneeId: pendingAssigneeId,
       comments: updatedComments,
       commentsCount: updatedComments.length,
-      updatedAt: new Date().toISOString(),
-    };
-
-    setCurrentTask(updated);
-    onUpdateTask(updated);
+    }));
 
     setShowReassignModal(false);
     setPendingAssigneeId(null);
@@ -109,54 +131,134 @@ export const TaskModal: React.FC<TaskModalProps> = ({
     setReassignError('');
   };
 
+  // Subtasks draft operations
   const toggleSubtask = (subtaskIdx: number) => {
-    const updatedSubtasks = [...currentTask.subtasks];
+    const updatedSubtasks = [...draftTask.subtasks];
     updatedSubtasks[subtaskIdx].completed = !updatedSubtasks[subtaskIdx].completed;
-    const updated = { ...currentTask, subtasks: updatedSubtasks, updatedAt: new Date().toISOString() };
-    setCurrentTask(updated);
-    onUpdateTask(updated);
+    setDraftTask((prev) => ({
+      ...prev,
+      subtasks: updatedSubtasks,
+    }));
+  };
+
+  const handleDeleteSubtask = (subtaskIdx: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const updatedSubtasks = draftTask.subtasks.filter((_, idx) => idx !== subtaskIdx);
+    setDraftTask((prev) => ({
+      ...prev,
+      subtasks: updatedSubtasks,
+    }));
   };
 
   const handleAddSubtask = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSubtaskTitle.trim()) return;
+
     const newSub = {
       id: `sub-${Date.now()}`,
       title: newSubtaskTitle.trim(),
       completed: false,
     };
-    const updated = {
-      ...currentTask,
-      subtasks: [...currentTask.subtasks, newSub],
-      updatedAt: new Date().toISOString(),
-    };
-    setCurrentTask(updated);
-    onUpdateTask(updated);
+
+    setDraftTask((prev) => ({
+      ...prev,
+      subtasks: [...prev.subtasks, newSub],
+    }));
     setNewSubtaskTitle('');
   };
 
-  const handleLogHours = () => {
-    const hrs = parseFloat(hoursToAdd) || 0;
-    if (hrs <= 0) return;
-    const updated = {
-      ...currentTask,
-      loggedHours: currentTask.loggedHours + hrs,
+  // Main Save Handler - compares draftTask vs originalTask and appends a single combined field change log
+  const handleSaveChanges = () => {
+    const nowFormatted = new Date().toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+
+    const changes: string[] = [];
+
+    // Title
+    if (draftTask.title.trim() !== originalTask.title.trim()) {
+      changes.push(`Title: "${draftTask.title.trim()}"`);
+    }
+
+    // Description
+    if ((draftTask.description || '') !== (originalTask.description || '')) {
+      changes.push(`Description updated`);
+    }
+
+    // Status
+    if (draftTask.status !== originalTask.status) {
+      changes.push(`Status: ${formatStatusLabel(originalTask.status)} → ${formatStatusLabel(draftTask.status)}`);
+    }
+
+    // Priority
+    if (draftTask.priority !== originalTask.priority) {
+      changes.push(`Priority: ${originalTask.priority} → ${draftTask.priority}`);
+    }
+
+    // Type
+    if ((draftTask.type || 'Task') !== (originalTask.type || 'Task')) {
+      changes.push(`Type: ${originalTask.type || 'Task'} → ${draftTask.type || 'Task'}`);
+    }
+
+    // Start Date
+    if ((draftTask.startDate || '') !== (originalTask.startDate || '')) {
+      changes.push(`Start Date: ${draftTask.startDate}`);
+    }
+
+    // Due Date
+    if ((draftTask.dueDate || '') !== (originalTask.dueDate || '')) {
+      changes.push(`Due Date: ${draftTask.dueDate}`);
+    }
+
+    // Client
+    if (draftTask.clientId !== originalTask.clientId) {
+      const oldClient = clients.find((c) => c.id === originalTask.clientId)?.name || 'None';
+      const newClient = clients.find((c) => c.id === draftTask.clientId)?.name || 'None';
+      changes.push(`Client: ${oldClient} → ${newClient}`);
+    }
+
+    // Subtasks check
+    if (JSON.stringify(draftTask.subtasks) !== JSON.stringify(originalTask.subtasks)) {
+      const deletedSubtasks = originalTask.subtasks.filter(
+        (origSub) => !draftTask.subtasks.some((dSub) => dSub.id === origSub.id)
+      );
+      if (deletedSubtasks.length > 0) {
+        changes.push(`Subtasks updated (Deleted: ${deletedSubtasks.map((s) => `"${s.title}"`).join(', ')})`);
+      } else {
+        changes.push(`Subtasks updated`);
+      }
+    }
+
+    const changeLogs: TaskComment[] = [];
+
+    if (changes.length > 0) {
+      changeLogs.push({
+        id: `log-single-${Date.now()}`,
+        authorName: activeUser.name,
+        authorAvatar: activeUser.avatar,
+        text: `Updated fields: ${changes.join(' • ')} (by ${activeUser.name})`,
+        createdAt: nowFormatted,
+        type: 'change_log',
+      });
+    }
+
+    const currentComments = draftTask.comments || [];
+    const allUpdatedComments = [...changeLogs, ...currentComments];
+
+    const finalTask: Task = {
+      ...draftTask,
+      comments: allUpdatedComments,
+      commentsCount: allUpdatedComments.length,
       updatedAt: new Date().toISOString(),
     };
-    setCurrentTask(updated);
-    onUpdateTask(updated);
-  };
 
-  const handleStatusChange = (status: TaskStatus) => {
-    const updated = { ...currentTask, status, updatedAt: new Date().toISOString() };
-    setCurrentTask(updated);
-    onUpdateTask(updated);
-  };
-
-  const handlePriorityChange = (priority: TaskPriority) => {
-    const updated = { ...currentTask, priority, updatedAt: new Date().toISOString() };
-    setCurrentTask(updated);
-    onUpdateTask(updated);
+    onUpdateTask(finalTask);
+    onClose();
   };
 
   return (
@@ -164,12 +266,9 @@ export const TaskModal: React.FC<TaskModalProps> = ({
       <div className="bg-white rounded-2xl max-w-2xl w-full border border-teal-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 my-8">
 
         {/* Header */}
-        <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded-full">
-              Task Details • ID: {currentTask.id}
-            </span>
-          </div>
+        <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+          <h3 className="font-bold text-slate-900 text-sm">Task Details</h3>
+
           <button
             onClick={onClose}
             className="p-1 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
@@ -186,12 +285,8 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">Task Title</label>
             <input
               type="text"
-              value={currentTask.title}
-              onChange={(e) => {
-                const updated = { ...currentTask, title: e.target.value };
-                setCurrentTask(updated);
-                onUpdateTask(updated);
-              }}
+              value={draftTask.title}
+              onChange={(e) => setDraftTask({ ...draftTask, title: e.target.value })}
               className="w-full text-base font-bold text-slate-900 bg-transparent border-b border-slate-200 focus:border-teal-500 focus:outline-none py-1 mt-1"
             />
           </div>
@@ -199,69 +294,66 @@ export const TaskModal: React.FC<TaskModalProps> = ({
           {/* Status, Priority, Type, Dates, Client & Assignee Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div>
-              <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Status Stage</span>
-              <select
-                value={currentTask.status}
-                onChange={(e) => handleStatusChange(e.target.value as TaskStatus)}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1.5 font-semibold focus:ring-2 focus:ring-teal-500/20"
-              >
-                <option value="todo">Todo</option>
-                <option value="in_progress">InProgress</option>
-                <option value="on_hold">On hold</option>
-                <option value="in_review">InReview</option>
-                <option value="waiting_client">Waiting for client response</option>
-                <option value="waiting_amc">Waiting for AMC Response</option>
-                <option value="completed">Completed</option>
-                <option value="archived">Delete / archive</option>
-              </select>
+              <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Status</span>
+              <div className="relative">
+                <select
+                  value={draftTask.status}
+                  onChange={(e) => setDraftTask({ ...draftTask, status: e.target.value as TaskStatus })}
+                  className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 pl-2 pr-8 font-semibold appearance-none cursor-pointer focus:ring-2 focus:ring-teal-500/20"
+                >
+                  <option value="todo">Todo</option>
+                  <option value="in_progress">InProgress</option>
+                  <option value="on_hold">On hold</option>
+                  <option value="in_review">InReview</option>
+                  <option value="waiting_client">Waiting for client response</option>
+                  <option value="waiting_amc">Waiting for AMC Response</option>
+                  <option value="completed">Completed</option>
+                  <option value="archived">Delete / archive</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
 
             <div>
               <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Priority</span>
-              <select
-                value={currentTask.priority}
-                onChange={(e) => handlePriorityChange(e.target.value as TaskPriority)}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1.5 font-semibold focus:ring-2 focus:ring-teal-500/20"
-              >
-                <option value="urgent">Urgent</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={draftTask.priority}
+                  onChange={(e) => setDraftTask({ ...draftTask, priority: e.target.value as TaskPriority })}
+                  className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 pl-2 pr-8 font-semibold appearance-none cursor-pointer focus:ring-2 focus:ring-teal-500/20"
+                >
+                  <option value="urgent">Urgent</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
 
             <div>
-              <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Task Type</span>
-              <select
-                value={currentTask.type || 'Feature'}
-                onChange={(e) => {
-                  const updated = { ...currentTask, type: e.target.value, updatedAt: new Date().toISOString() };
-                  setCurrentTask(updated);
-                  onUpdateTask(updated);
-                }}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1.5 font-semibold focus:ring-2 focus:ring-teal-500/20"
-              >
-                <option value="Feature">Feature</option>
-                <option value="Bug Fix">Bug Fix</option>
-                <option value="Design">Design</option>
-                <option value="Maintenance">Maintenance</option>
-                <option value="Research">Research</option>
-                <option value="Refactor">Refactor</option>
-                <option value="Content">Content</option>
-              </select>
+              <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Type</span>
+              <div className="relative">
+                <select
+                  value={draftTask.type || 'Task'}
+                  onChange={(e) => setDraftTask({ ...draftTask, type: e.target.value as TaskType })}
+                  className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 pl-2 pr-8 font-semibold appearance-none cursor-pointer focus:ring-2 focus:ring-teal-500/20"
+                >
+                  <option value="Complaint">Complaint</option>
+                  <option value="Request">Request</option>
+                  <option value="Task">Task</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
 
             <div>
               <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Start Date</span>
               <input
                 type="date"
-                value={currentTask.startDate || '2026-07-24'}
-                onChange={(e) => {
-                  const updated = { ...currentTask, startDate: e.target.value, updatedAt: new Date().toISOString() };
-                  setCurrentTask(updated);
-                  onUpdateTask(updated);
-                }}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1 font-semibold focus:ring-2 focus:ring-teal-500/20"
+                value={draftTask.startDate || '2026-07-24'}
+                onChange={(e) => setDraftTask({ ...draftTask, startDate: e.target.value })}
+                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 px-2 font-semibold cursor-pointer focus:ring-2 focus:ring-teal-500/20"
               />
             </div>
 
@@ -269,106 +361,70 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Due Date</span>
               <input
                 type="date"
-                value={currentTask.dueDate || '2026-08-05'}
-                onChange={(e) => {
-                  const updated = { ...currentTask, dueDate: e.target.value, updatedAt: new Date().toISOString() };
-                  setCurrentTask(updated);
-                  onUpdateTask(updated);
-                }}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1 font-semibold focus:ring-2 focus:ring-teal-500/20"
+                value={draftTask.dueDate || '2026-08-05'}
+                onChange={(e) => setDraftTask({ ...draftTask, dueDate: e.target.value })}
+                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 px-2 font-semibold cursor-pointer focus:ring-2 focus:ring-teal-500/20"
               />
             </div>
 
             <div>
-              <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Associated Client</span>
-              <select
-                value={currentTask.clientId}
-                onChange={(e) => {
-                  const updated = { ...currentTask, clientId: e.target.value };
-                  setCurrentTask(updated);
-                  onUpdateTask(updated);
-                }}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1.5 font-semibold focus:ring-2 focus:ring-teal-500/20"
-              >
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Client</span>
+              <div className="relative">
+                <select
+                  value={draftTask.clientId || ''}
+                  onChange={(e) => setDraftTask({ ...draftTask, clientId: e.target.value })}
+                  className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 pl-2 pr-8 font-semibold appearance-none cursor-pointer focus:ring-2 focus:ring-teal-500/20"
+                >
+                  <option value="">None</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
 
             <div className="col-span-2 sm:col-span-3">
               <span className="text-[10px] font-mono text-slate-500 block uppercase mb-1 font-semibold">Assignee</span>
-              <select
-                value={pendingAssigneeId || currentTask.assigneeId || 'unassigned'}
-                onChange={(e) => handleInitiateReassign(e.target.value)}
-                className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md p-1.5 font-semibold focus:ring-2 focus:ring-teal-500/20"
-              >
-                <option value="unassigned">Unassigned (Pending Assignment)</option>
-                {teamMembers.map((m) => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={pendingAssigneeId || draftTask.assigneeId || 'unassigned'}
+                  onChange={(e) => handleInitiateReassign(e.target.value)}
+                  className="w-full bg-white border border-slate-200 text-slate-800 text-xs rounded-md py-1.5 pl-2 pr-8 font-semibold appearance-none cursor-pointer focus:ring-2 focus:ring-teal-500/20"
+                >
+                  <option value="unassigned">Unassigned (Pending Assignment)</option>
+                  {teamMembers.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
           </div>
 
           {/* Description */}
           <div>
-            <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">Description & Specifications</label>
+            <label className="text-[10px] font-mono font-bold text-slate-400 uppercase">Description</label>
             <textarea
               rows={3}
-              value={currentTask.description}
-              onChange={(e) => {
-                const updated = { ...currentTask, description: e.target.value };
-                setCurrentTask(updated);
-                onUpdateTask(updated);
-              }}
+              value={draftTask.description || ''}
+              onChange={(e) => setDraftTask({ ...draftTask, description: e.target.value })}
               className="w-full text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-teal-500/20 mt-1"
             />
-          </div>
-
-          {/* Billable Hours Tracker Bar */}
-          <div className="bg-teal-50/80 p-3.5 rounded-xl border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span className="text-[10px] font-mono text-teal-800 font-bold uppercase block">Time Tracking & Schedule</span>
-              <span className="text-xs font-bold text-teal-950 font-mono flex items-center gap-2 mt-0.5">
-                <span>{currentTask.loggedHours} hrs logged</span>
-                <span className="text-teal-400">•</span>
-                <span>Start: {currentTask.startDate || '2026-07-24'}</span>
-                <span className="text-teal-400">•</span>
-                <span>Due: {currentTask.dueDate || '2026-08-05'}</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                step="0.5"
-                min="0.5"
-                value={hoursToAdd}
-                onChange={(e) => setHoursToAdd(e.target.value)}
-                className="w-16 bg-white border border-teal-300 rounded-lg p-1.5 text-xs text-center font-bold"
-              />
-              <button
-                onClick={handleLogHours}
-                className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg text-xs cursor-pointer shadow-2xs"
-              >
-                + Log Hours
-              </button>
-            </div>
           </div>
 
           {/* Subtasks Section */}
           <div className="space-y-2">
             <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">
-              Subtasks Checklist ({currentTask.subtasks.filter((s) => s.completed).length}/{currentTask.subtasks.length})
+              Subtasks Checklist ({draftTask.subtasks.filter((s) => s.completed).length}/{draftTask.subtasks.length})
             </span>
 
             <div className="space-y-1.5">
-              {currentTask.subtasks.map((sub, idx) => (
+              {draftTask.subtasks.map((sub, idx) => (
                 <div
                   key={sub.id}
                   onClick={() => toggleSubtask(idx)}
-                  className="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-teal-50/50 border border-slate-200 transition-colors cursor-pointer select-none"
+                  className="flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-teal-50/50 border border-slate-200 transition-colors cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${sub.completed ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
@@ -379,6 +435,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       {sub.title}
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteSubtask(idx, e)}
+                    className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-100 rounded-md transition-colors cursor-pointer"
+                    title="Delete subtask"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -401,23 +465,23 @@ export const TaskModal: React.FC<TaskModalProps> = ({
             </form>
           </div>
 
-          {/* Uneditable Activity Log & Reassignment Comments Section */}
+          {/* Activity Logs & Reassignment Notes Section */}
           <div className="space-y-2.5 pt-3 border-t border-slate-200/80">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <MessageSquare className="w-3.5 h-3.5 text-teal-600" />
                 <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
-                  Reassignment Notes & Comments (Read-Only Audit Log)
+                  Activity Logs & Reassignment Notes
                 </span>
               </div>
               <span className="text-[10px] font-mono font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">
-                {(currentTask.comments || []).length} {(currentTask.comments || []).length === 1 ? 'Note' : 'Notes'}
+                {(draftTask.comments || []).length} {(draftTask.comments || []).length === 1 ? 'Entry' : 'Entries'}
               </span>
             </div>
 
-            {(currentTask.comments && currentTask.comments.length > 0) ? (
-              <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                {currentTask.comments.map((comment) => (
+            {(draftTask.comments && draftTask.comments.length > 0) ? (
+              <div className="space-y-2.5">
+                {draftTask.comments.map((comment) => (
                   <div
                     key={comment.id}
                     className="bg-slate-50/90 rounded-xl p-3 border border-slate-200/90 shadow-2xs space-y-1.5"
@@ -428,13 +492,21 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                           <img src={comment.authorAvatar} alt={comment.authorName} className="w-5 h-5 rounded-full object-cover border border-slate-200" />
                         ) : (
                           <div className="w-5 h-5 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-[10px] border border-teal-200">
-                            {comment.authorName.charAt(0)}
+                            {comment.authorName ? comment.authorName.charAt(0) : 'U'}
                           </div>
                         )}
                         <span className="text-xs font-bold text-slate-800">{comment.authorName}</span>
-                        {comment.type === 'reassignment' && (
+                        {comment.type === 'reassignment' ? (
                           <span className="text-[9px] font-extrabold text-teal-800 bg-teal-100/80 px-1.5 py-0.5 rounded border border-teal-200 uppercase font-mono">
                             Reassigned
+                          </span>
+                        ) : comment.type === 'change_log' ? (
+                          <span className="text-[9px] font-extrabold text-slate-700 bg-slate-200/80 px-1.5 py-0.5 rounded border border-slate-300 uppercase font-mono">
+                            Field Change
+                          </span>
+                        ) : (
+                          <span className="text-[9px] font-extrabold text-slate-700 bg-slate-200/80 px-1.5 py-0.5 rounded border border-slate-300 uppercase font-mono">
+                            Comment
                           </span>
                         )}
                       </div>
@@ -443,13 +515,14 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                       </span>
                     </div>
 
-                    {comment.fromAssignee && comment.toAssignee && (
-                      <div className="text-[10px] font-mono text-slate-600 bg-white px-2 py-1 rounded-md border border-slate-200/80 flex items-center gap-1.5">
+                    {comment.type === 'reassignment' && comment.fromAssignee && comment.toAssignee && (
+                      <div className="text-[10px] font-mono text-slate-600 bg-white px-2 py-1 rounded-md border border-slate-200/80 flex items-center gap-1.5 flex-wrap">
                         <span className="font-semibold text-slate-500">From:</span>
                         <span className="font-bold text-slate-800">{comment.fromAssignee}</span>
                         <ArrowRight className="w-3 h-3 text-teal-600 shrink-0" />
                         <span className="font-semibold text-teal-700">To:</span>
                         <span className="font-bold text-teal-900">{comment.toAssignee}</span>
+                        <span className="ml-auto font-medium text-slate-400">Reassigned by {comment.authorName}</span>
                       </div>
                     )}
 
@@ -463,7 +536,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               </div>
             ) : (
               <div className="p-3 text-center bg-slate-50/60 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs font-medium font-mono">
-                No reassignment notes or audit comments logged yet.
+                No activity logs or reassignment notes logged yet.
               </div>
             )}
           </div>
@@ -471,12 +544,19 @@ export const TaskModal: React.FC<TaskModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-slate-50 p-4 border-t border-slate-200 flex justify-end">
+        <div className="bg-slate-50 p-4 border-t border-slate-200 flex items-center justify-end gap-2">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs rounded-xl shadow-xs cursor-pointer"
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
           >
-            Save & Done
+            Cancel
+          </button>
+          <button
+            onClick={handleSaveChanges}
+            className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>Save Changes</span>
           </button>
         </div>
 
@@ -493,7 +573,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-slate-900">Task Reassignment Confirmation</h3>
-                  <p className="text-[11px] text-slate-500 font-medium">Please enter notes before reassigning this task.</p>
+                  <p className="text-[11px] text-slate-500 font-medium">Reassigned by <span className="font-bold text-teal-900">{activeUser.name}</span></p>
                 </div>
               </div>
               <button
@@ -508,7 +588,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
               <div className="flex items-center gap-1.5 truncate">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">From:</span>
                 <span className="font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200 truncate max-w-[110px]">
-                  {teamMembers.find((m) => m.id === currentTask.assigneeId)?.name || 'Unassigned'}
+                  {teamMembers.find((m) => m.id === draftTask.assigneeId)?.name || 'Unassigned'}
                 </span>
               </div>
               <ArrowRight className="w-4 h-4 text-teal-600 shrink-0" />
@@ -549,7 +629,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 onClick={handleCancelReassignment}
                 className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
               >
-                Cancel (Keep Original)
+                Cancel
               </button>
               <button
                 type="button"

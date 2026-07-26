@@ -90,7 +90,7 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
                     <div>
                       <h5 className="font-bold text-slate-900">{t.title}</h5>
                       <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">
-                        Logged: {t.loggedHours}h / Est: {t.estimatedHours}h
+                        Due: {t.dueDate}
                       </span>
                     </div>
 

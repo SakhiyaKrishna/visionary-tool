@@ -6,11 +6,10 @@ export type TaskStatus =
   | "completed"
   | "archived"
   | "waiting_client"
-  | "waiting_amc"
-  | "review"
-  | "done";
+  | "waiting_amc";
 
 export type TaskPriority = "urgent" | "high" | "medium" | "low";
+export type TaskType = "Complaint" | "Request" | "Task";
 
 export interface Subtask {
   id: string;
@@ -24,9 +23,10 @@ export interface TaskComment {
   authorAvatar?: string;
   text: string;
   createdAt: string;
-  type?: "reassignment" | "general";
+  type?: "reassignment" | "general" | "change_log";
   fromAssignee?: string;
   toAssignee?: string;
+  changeDetail?: string;
 }
 
 export interface Task {
@@ -39,14 +39,11 @@ export interface Task {
   assigneeId: string;
   startDate: string;
   dueDate: string;
-  type: string;
-  estimatedHours?: number;
-  loggedHours: number;
-  tags: string[];
+  type: TaskType;
   subtasks: Subtask[];
-  dependencies?: string[];
   commentsCount: number;
   comments?: TaskComment[];
+  createdAt?: string;
   updatedAt: string;
 }
 

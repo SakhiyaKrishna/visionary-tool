@@ -39,8 +39,6 @@ const ALL_COLUMNS: { key: TaskStatus; title: string; color: string; badgeBg: str
 
 const isTaskInColumn = (taskStatus: TaskStatus, colKey: TaskStatus) => {
   if (taskStatus === colKey) return true;
-  if (colKey === 'in_review' && taskStatus === 'review') return true;
-  if (colKey === 'completed' && taskStatus === 'done') return true;
   return false;
 };
 
@@ -122,8 +120,7 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
   const filteredTasks = tasks.filter((t) => {
     const matchesSearch =
       t.title.toLowerCase().includes(activeSearch.toLowerCase()) ||
-      t.description.toLowerCase().includes(activeSearch.toLowerCase()) ||
-      t.tags.some((tag) => tag.toLowerCase().includes(activeSearch.toLowerCase()));
+      t.description.toLowerCase().includes(activeSearch.toLowerCase());
 
     const matchesClient = selectedClientFilter === 'all' || t.clientId === selectedClientFilter;
     const matchesAssignee =
@@ -148,8 +145,12 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
       }
     }
 
-    // Always include Unassigned Tasks row at top when viewing all or when unassigned filter selected
-    if (selectedAssigneeFilter === 'all' || selectedAssigneeFilter === 'unassigned') {
+    const hasUnassigned = filteredTasks.some(
+      (t) => !t.assigneeId || t.assigneeId === 'unassigned' || !teamMembers.some((m) => m.id === t.assigneeId)
+    );
+
+    // Only include Unassigned Tasks row if selectedAssigneeFilter === 'unassigned' or if there are unassigned tasks
+    if (selectedAssigneeFilter === 'unassigned' || (selectedAssigneeFilter === 'all' && hasUnassigned)) {
       list.unshift({
         id: 'unassigned',
         name: 'Unassigned Tasks',
@@ -169,13 +170,10 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
     }
 
     return list;
-  }, [teamMembers, selectedAssigneeFilter]);
+  }, [teamMembers, selectedAssigneeFilter, filteredTasks]);
 
   // Calculate metrics
-  const totalEstimated = filteredTasks.reduce((acc, t) => acc + t.estimatedHours, 0);
-  const totalLogged = filteredTasks.reduce((acc, t) => acc + t.loggedHours, 0);
   const inProgressCount = filteredTasks.filter((t) => t.status === 'in_progress').length;
-  const reviewCount = filteredTasks.filter((t) => t.status === 'review').length;
 
   const getPriorityBadge = (p: TaskPriority) => {
     switch (p) {
@@ -210,7 +208,7 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Track task progress & manage client deliverables
+            Manage client deliverables and track progress
           </p>
         </div>
 
@@ -400,7 +398,6 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                 });
 
                 const isCollapsed = collapsedAssignees[assignee.id];
-                const totalAssignedHours = assigneeTasks.reduce((acc, t) => acc + (t.loggedHours || 0), 0);
 
                 return (
                   <div
@@ -436,30 +433,12 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
 
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-black text-teal-950">{assignee.name}</span>
-                          {!isUnassigned && assignee.role && (
-                            <span className="text-xs text-slate-500 font-medium hidden sm:inline-block">({assignee.role})</span>
-                          )}
                         </div>
-
-                        {!isUnassigned && (
-                          <div className="hidden md:flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-teal-200/80 text-[10px] font-semibold text-slate-600 shadow-2xs">
-                            <span
-                              className={`w-2 h-2 rounded-full ${assignee.status === 'Active Focus'
-                                ? 'bg-emerald-500'
-                                : assignee.status === 'In Deep Work'
-                                  ? 'bg-amber-500'
-                                  : 'bg-slate-400'
-                                }`}
-                            ></span>
-                            <span>{assignee.status}</span>
-                          </div>
-                        )}
                       </div>
 
                       <div className="flex items-center gap-3 font-mono text-xs">
-                        <span className="text-slate-500 font-bold">{assigneeTasks.length} Tasks</span>
-                        <span className="font-black text-teal-900 bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs">
-                          {totalAssignedHours}h Total
+                        <span className="font-bold text-teal-900 bg-white px-2.5 py-1 rounded-lg border border-teal-200 shadow-2xs">
+                          {assigneeTasks.length} {assigneeTasks.length === 1 ? 'Task' : 'Tasks'}
                         </span>
                       </div>
                     </div>
@@ -565,7 +544,7 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                                         <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-600">
                                           <div className="flex items-center gap-1 text-[10px] font-medium text-slate-600">
                                             <Calendar className="w-3 h-3 text-teal-600" />
-                                            <span>Start: {task.startDate || '2026-07-24'}</span>
+                                            <span>Due: {task.dueDate || '2026-08-05'}</span>
                                           </div>
                                           {task.subtasks.length > 0 && (
                                             <span className="text-[10px] font-bold text-slate-500">
@@ -600,7 +579,6 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
               <div className="flex gap-4">
                 {columns.map((col) => {
                   const columnTasks = filteredTasks.filter((t) => isTaskInColumn(t.status, col.key));
-                  const colLogged = columnTasks.reduce((acc, t) => acc + (t.loggedHours || 0), 0);
                   const isDragOver = dragOverColKey === col.key;
 
                   return (
@@ -633,7 +611,6 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono text-slate-500 font-bold">{colLogged}h logged</span>
                           <button
                             onClick={onOpenNewTaskModal}
                             className="p-1 hover:bg-teal-100/70 text-slate-500 hover:text-teal-800 rounded-lg transition-colors cursor-pointer"
@@ -675,7 +652,7 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                               <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                                 <span className="font-mono text-slate-600 text-[11px] flex items-center gap-1">
                                   <Calendar className="w-3 h-3 text-teal-600" />
-                                  <span>Start: {task.startDate || '2026-07-24'}</span>
+                                  <span>Due: {task.dueDate || '2026-08-05'}</span>
                                 </span>
                                 {assignee && (
                                   <img src={assignee.avatar} alt={assignee.name} className="w-6 h-6 rounded-full object-cover" />

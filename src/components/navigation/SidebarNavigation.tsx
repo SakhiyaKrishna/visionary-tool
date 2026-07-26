@@ -4,10 +4,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Home,
-  ListTodo,
-  Briefcase,
-  Users
 } from 'lucide-react';
 import { ActiveTab } from '../../types';
 import { menuItems } from './constants';
@@ -27,6 +23,9 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   onTabChange,
 }) => {
 
+  const brandTitle = "Sangam Wealth";
+  const brandSubtitle = "Private Ltd";
+
   return (
     <>
       {/* Top Main Navigation Bar with Hamburger Menu Toggle (Mobile) */}
@@ -41,13 +40,12 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
             {isOpen ? <X className="w-5 h-5 stroke-[2.5]" /> : <Menu className="w-5 h-5 stroke-[2.5]" />}
           </button>
 
-          Brand Name (Two-line brand text)
           <div>
             <h1 className="text-sm font-black text-teal-900 font-sans leading-none">
-              Sangam Wealth
+              {brandTitle}
             </h1>
             <p className="text-[10px] font-bold text-teal-600 tracking-wider uppercase mt-0.5">
-              Private Ltd
+              {brandSubtitle}
             </p>
           </div>
         </div>
@@ -115,10 +113,10 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
           <div className="flex items-center justify-between pb-4 border-b border-teal-100">
             <div>
               <h1 className="text-base font-black text-teal-900 font-sans tracking-tight leading-none">
-                Sangam Wealth
+                {brandTitle}
               </h1>
               <p className="text-[11px] font-bold text-teal-600 tracking-wider uppercase mt-1">
-                Private Ltd
+                {brandSubtitle}
               </p>
             </div>
 

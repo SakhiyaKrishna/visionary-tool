@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CheckCircle2, X } from 'lucide-react';
 import {
   INITIAL_CLIENTS,
   INITIAL_TASKS,
@@ -19,6 +20,8 @@ import { LeadManagementModule } from './components/lead-management/LeadManagemen
 import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
 import { TaskModal } from './components/task-management/TaskModal';
 import { NewTaskModal } from './components/task-management/NewTaskModal';
+import { NewClientModal } from './components/client-management/NewClientModal';
+import { ClientPortalModal } from './components/client-management/ClientPortalModal';
 
 export default function App() {
   // Global Navigation State
@@ -26,7 +29,7 @@ export default function App() {
 
   // Global Data State
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [clients] = useState<Client[]>(INITIAL_CLIENTS);
+  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
   const [teamMembers] = useState<RemoteTeamMember[]>(INITIAL_TEAM_MEMBERS);
 
   // Search & Filters
@@ -35,9 +38,25 @@ export default function App() {
   // Sidebar Navigation Open/Close State
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
 
+  // Toast Notification State
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const triggerToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 4000);
+  };
+
   // Modals
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState<boolean>(false);
+  const [isNewClientModalOpen, setIsNewClientModalOpen] = useState<boolean>(false);
+  const [selectedPortalClient, setSelectedPortalClient] = useState<Client | null>(null);
+
+  // AI Generated Report State
+  const [aiReportModalData, setAiReportModalData] = useState<{ clientName: string; reportSummary: string; aiNote: string } | null>(null);
+  const [aiInsightsData, setAiInsightsData] = useState<{ insights: string[]; aiNote: string } | null>(null);
 
   // Task Handlers
   const handleUpdateTaskStatus = (taskId: string, newStatus: TaskStatus) => {
@@ -51,16 +70,74 @@ export default function App() {
   };
 
   const handleCreateTask = (
-    newTaskData: Omit<Task, 'id' | 'loggedHours' | 'commentsCount' | 'updatedAt'>
+    newTaskData: Omit<Task, 'id' | 'commentsCount' | 'updatedAt'>
   ) => {
     const created: Task = {
       ...newTaskData,
       id: `task-${Date.now()}`,
-      loggedHours: 0,
       commentsCount: 0,
+      createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     setTasks((prev) => [created, ...prev]);
+    triggerToast("Task added successfully");
+  };
+
+  const handleCreateClient = (newClient: Client) => {
+    setClients((prev) => [newClient, ...prev]);
+  };
+
+  const handleGenerateAiReport = async (client: Client) => {
+    try {
+      const activeTasks = tasks.filter((t) => t.clientId === client.id);
+      const res = await fetch('/api/ai/client-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientName: client.name,
+          activeTasks,
+          usedHours: client.hoursUsedThisMonth,
+          retainerHours: client.retainerHoursMonthly,
+          nps: client.npsScore,
+        }),
+      });
+      const data = await res.json();
+      setAiReportModalData({
+        clientName: client.name,
+        reportSummary: data.reportSummary || 'Weekly report generated successfully.',
+        aiNote: data.aiNote || '',
+      });
+    } catch (err) {
+      console.error('Error generating report:', err);
+      setAiReportModalData({
+        clientName: client.name,
+        reportSummary: `Weekly Status Report for ${client.name}:\n• Retainer Usage: ${client.hoursUsedThisMonth}/${client.retainerHoursMonthly} hours (${Math.round((client.hoursUsedThisMonth / client.retainerHoursMonthly) * 100)}% utilized).\n• CSAT: ${client.npsScore}/10 - Healthy collaboration.\n• Status: All sprint milestones tracking on schedule.`,
+        aiNote: 'Generated via client-side preview fallback.',
+      });
+    }
+  };
+
+  const handleFetchAiInsights = async () => {
+    try {
+      const res = await fetch('/api/ai/performance-insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teamMetrics: { memberCount: teamMembers.length, activeTasksCount: tasks.length } }),
+      });
+      const data = await res.json();
+      setAiInsightsData(data);
+    } catch (err) {
+      console.error('Error fetching AI insights:', err);
+      setAiInsightsData({
+        insights: [
+          'Team velocity is up 14% this sprint with 92% on-time milestone delivery.',
+          'Workload distribution notice: Alex is at 95% capacity; reallocating 2 design subtasks to Maya is recommended.',
+          'Timezone overlap optimal window is 2:00 PM UTC - 5:00 PM UTC for async standup syncs.',
+          'Client feedback average is 9.4/10 across active retainers.',
+        ],
+        aiNote: 'Generated via client-side preview fallback.',
+      });
+    }
   };
 
   return (
@@ -110,23 +187,48 @@ export default function App() {
               <ClientManagementModule
                 clients={clients}
                 tasks={tasks}
-                onOpenNewClientModal={() => { }}
-                onGenerateAiReport={() => { }}
-                onSelectClientPortal={() => { }}
+                onOpenNewClientModal={() => setIsNewClientModalOpen(true)}
+                onGenerateAiReport={handleGenerateAiReport}
+                onSelectClientPortal={(client) => setSelectedPortalClient(client)}
               />
             )}
 
             {activeTab === 'leads' && (
-              <LeadManagementModule
-              />
+              <LeadManagementModule />
             )}
 
             {activeTab === 'performance' && (
               <PerformanceTrackerModule
                 teamMembers={teamMembers}
                 tasks={tasks}
-                onFetchAiInsights={() => { }}
+                onFetchAiInsights={handleFetchAiInsights}
               />
+            )}
+
+            {/* AI Insights Display Banner */}
+            {aiInsightsData && activeTab === 'performance' && (
+              <div className="mt-6 bg-teal-900 text-white rounded-2xl p-5 shadow-lg border border-teal-700 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-mono font-bold text-sm text-teal-200">🤖 AI Performance Insights Report</h3>
+                  <button
+                    onClick={() => setAiInsightsData(null)}
+                    className="text-xs text-teal-300 hover:text-white px-2 py-1 rounded bg-teal-800"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <ul className="space-y-1.5 text-xs font-sans text-teal-100">
+                  {aiInsightsData.insights.map((insight, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-teal-400 font-bold">•</span>
+                      <span>{insight}</span>
+                    </li>
+                  ))}
+                </ul>
+                {aiInsightsData.aiNote && (
+                  <p className="text-[10px] text-teal-300 font-mono pt-1">{aiInsightsData.aiNote}</p>
+                )}
+              </div>
             )}
           </main>
         </div>
@@ -153,6 +255,72 @@ export default function App() {
           onClose={() => setIsNewTaskModalOpen(false)}
           onCreateTask={handleCreateTask}
         />
+      )}
+
+      {/* New Client Modal */}
+      {isNewClientModalOpen && (
+        <NewClientModal
+          onClose={() => setIsNewClientModalOpen(false)}
+          onCreateClient={handleCreateClient}
+        />
+      )}
+
+      {/* Client Portal Modal */}
+      {selectedPortalClient && (
+        <ClientPortalModal
+          client={selectedPortalClient}
+          tasks={tasks}
+          onClose={() => setSelectedPortalClient(null)}
+        />
+      )}
+
+      {/* AI Client Report Modal */}
+      {aiReportModalData && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-teal-200 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-slate-900 text-sm">
+                AI Client Update • {aiReportModalData.clientName}
+              </h3>
+              <button
+                onClick={() => setAiReportModalData(null)}
+                className="text-slate-400 hover:text-slate-700 text-xs font-bold"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">
+              {aiReportModalData.reportSummary}
+            </div>
+            {aiReportModalData.aiNote && (
+              <p className="text-[10px] text-teal-700 font-mono">{aiReportModalData.aiNote}</p>
+            )}
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={() => setAiReportModalData(null)}
+                className="px-4 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl hover:bg-teal-700 cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-5 right-5 z-[100] flex items-center gap-3 bg-teal-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-teal-500/50 animate-in slide-in-from-top-3 fade-in duration-200 max-w-sm">
+          <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+          </div>
+          <span className="text-xs font-bold font-sans tracking-wide">{toastMessage}</span>
+          <button
+            onClick={() => setToastMessage(null)}
+            className="p-1 text-teal-300 hover:text-white rounded-lg hover:bg-teal-900 transition-colors ml-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
 
     </div>

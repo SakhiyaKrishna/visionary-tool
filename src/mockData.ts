@@ -100,6 +100,34 @@ export const INITIAL_CLIENTS: Client[] = [
 
 export const INITIAL_TEAM_MEMBERS: RemoteTeamMember[] = [
   {
+    id: "user-alex",
+    name: "Alex Vance",
+    role: "Lead Ops Specialist",
+    avatar:
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    location: "San Francisco, USA",
+    timezone: "PST (UTC-8)",
+    utcOffset: -8,
+    status: "Active Focus",
+    capacityWeeklyHours: 40,
+    assignedHoursThisWeek: 32,
+    velocityScore: 98,
+    csatAvg: 5.0,
+    billableEfficiency: 96,
+    topSkills: [
+      "Operations Management",
+      "Task Orchestration",
+      "Client Relations",
+      "Agile Process",
+    ],
+    todayCheckIn: {
+      completedToday: "Reviewed Q3 task logs and client project handovers.",
+      focusToday: "Managing client requests and team task assignments.",
+      blockers: "None.",
+      timeAgo: "15m ago",
+    },
+  },
+  {
     id: "user-1",
     name: "Elena Rostova",
     role: "Lead UI/UX Designer",
@@ -260,10 +288,7 @@ export const INITIAL_TASKS: Task[] = [
     assigneeId: "user-1",
     startDate: "2026-07-20",
     dueDate: "2026-07-28",
-    type: "Design",
-    estimatedHours: 16,
-    loggedHours: 12,
-    tags: ["UI/UX", "Design System", "Teal Theme"],
+    type: "Task",
     subtasks: [
       {
         id: "sub-1",
@@ -281,7 +306,6 @@ export const INITIAL_TASKS: Task[] = [
         completed: false,
       },
     ],
-    dependencies: [],
     commentsCount: 1,
     comments: [
       {
@@ -296,7 +320,8 @@ export const INITIAL_TASKS: Task[] = [
         toAssignee: "Alex Mercer",
       },
     ],
-    updatedAt: "2026-07-24T02:30:00Z",
+    createdAt: "2026-07-26T08:00:00Z",
+    updatedAt: "2026-07-26T08:30:00Z",
   },
   {
     id: "task-102",
@@ -309,10 +334,7 @@ export const INITIAL_TASKS: Task[] = [
     assigneeId: "user-2",
     startDate: "2026-07-21",
     dueDate: "2026-07-26",
-    type: "Feature",
-    estimatedHours: 10,
-    loggedHours: 9.5,
-    tags: ["Backend", "Client Ops", "API"],
+    type: "Request",
     subtasks: [
       { id: "sub-4", title: "Webhook listener endpoint", completed: true },
       {
@@ -322,9 +344,9 @@ export const INITIAL_TASKS: Task[] = [
       },
       { id: "sub-6", title: "Client portal summary widget", completed: true },
     ],
-    dependencies: ["task-101"],
     commentsCount: 3,
-    updatedAt: "2026-07-23T18:15:00Z",
+    createdAt: "2026-07-26T07:15:00Z",
+    updatedAt: "2026-07-26T08:15:00Z",
   },
   {
     id: "task-103",
@@ -337,10 +359,7 @@ export const INITIAL_TASKS: Task[] = [
     assigneeId: "user-3",
     startDate: "2026-07-15",
     dueDate: "2026-07-22",
-    type: "Maintenance",
-    estimatedHours: 8,
-    loggedHours: 8,
-    tags: ["Client CSAT", "Automation"],
+    type: "Complaint",
     subtasks: [
       {
         id: "sub-7",
@@ -353,9 +372,9 @@ export const INITIAL_TASKS: Task[] = [
         completed: true,
       },
     ],
-    dependencies: [],
     commentsCount: 2,
-    updatedAt: "2026-07-22T14:00:00Z",
+    createdAt: "2026-07-20T10:00:00Z",
+    updatedAt: "2026-07-26T08:45:00Z",
   },
   {
     id: "task-104",
@@ -368,10 +387,7 @@ export const INITIAL_TASKS: Task[] = [
     assigneeId: "user-4",
     startDate: "2026-07-22",
     dueDate: "2026-07-30",
-    type: "Feature",
-    estimatedHours: 14,
-    loggedHours: 10,
-    tags: ["Frontend", "Analytics", "Performance"],
+    type: "Request",
     subtasks: [
       {
         id: "sub-9",
@@ -389,9 +405,9 @@ export const INITIAL_TASKS: Task[] = [
         completed: false,
       },
     ],
-    dependencies: [],
     commentsCount: 7,
-    updatedAt: "2026-07-24T01:10:00Z",
+    createdAt: "2026-07-26T08:10:00Z",
+    updatedAt: "2026-07-26T08:20:00Z",
   },
   {
     id: "task-105",
@@ -404,10 +420,7 @@ export const INITIAL_TASKS: Task[] = [
     assigneeId: "user-5",
     startDate: "2026-07-23",
     dueDate: "2026-08-02",
-    type: "Refactor",
-    estimatedHours: 18,
-    loggedHours: 3,
-    tags: ["Database", "Security", "Infrastructure"],
+    type: "Complaint",
     subtasks: [
       {
         id: "sub-12",
@@ -425,9 +438,9 @@ export const INITIAL_TASKS: Task[] = [
         completed: false,
       },
     ],
-    dependencies: [],
     commentsCount: 1,
-    updatedAt: "2026-07-23T09:45:00Z",
+    createdAt: "2026-07-26T08:05:00Z",
+    updatedAt: "2026-07-26T08:05:00Z",
   },
   {
     id: "task-107",
@@ -440,10 +453,7 @@ export const INITIAL_TASKS: Task[] = [
     assigneeId: "user-1",
     startDate: "2026-07-24",
     dueDate: "2026-08-05",
-    type: "Feature",
-    estimatedHours: 12,
-    loggedHours: 1,
-    tags: ["Client Portal", "UI/UX"],
+    type: "Task",
     subtasks: [
       {
         id: "sub-17",
@@ -456,8 +466,100 @@ export const INITIAL_TASKS: Task[] = [
         completed: false,
       },
     ],
-    dependencies: ["task-101"],
     commentsCount: 4,
-    updatedAt: "2026-07-23T16:20:00Z",
+    createdAt: "2026-07-24T10:00:00Z",
+    updatedAt: "2026-07-24T16:20:00Z",
+  },
+  {
+    id: "task-108",
+    title: "Quarterly Asset Backup & Deprecation Assessment",
+    description:
+      "Archive stale legacy assets and verify cold-storage backups prior to infrastructure migration.",
+    status: "on_hold",
+    priority: "low",
+    clientId: "",
+    assigneeId: "user-2",
+    startDate: "2026-07-10",
+    dueDate: "2026-08-15",
+    type: "Task",
+    subtasks: [
+      {
+        id: "sub-19",
+        title: "Audit S3 bucket retention policies",
+        completed: true,
+      },
+    ],
+    commentsCount: 0,
+    createdAt: "2026-07-10T09:00:00Z",
+    updatedAt: "2026-07-21T11:00:00Z",
+  },
+  {
+    id: "task-109",
+    title: "Brand Identity Asset Pack & Color Tokens Sign-off",
+    description:
+      "Awaiting final sign-off from Apex Tech leadership on primary brand color tokens and typography scale.",
+    status: "waiting_client",
+    priority: "high",
+    clientId: "client-2",
+    assigneeId: "user-3",
+    startDate: "2026-07-18",
+    dueDate: "2026-08-01",
+    type: "Request",
+    subtasks: [
+      {
+        id: "sub-20",
+        title: "Submit color contrast matrix PDF",
+        completed: true,
+      },
+    ],
+    commentsCount: 1,
+    createdAt: "2026-07-25T11:00:00Z",
+    updatedAt: "2026-07-26T08:20:00Z",
+  },
+  {
+    id: "task-110",
+    title: "Annual Server Infrastructure AMC Renewal Contract",
+    description:
+      "Pending response from AMC service vendor regarding hardware SLA and automated failover guarantees.",
+    status: "waiting_amc",
+    priority: "urgent",
+    clientId: "client-3",
+    assigneeId: "user-4",
+    startDate: "2026-07-19",
+    dueDate: "2026-08-03",
+    type: "Complaint",
+    subtasks: [
+      {
+        id: "sub-21",
+        title: "Review proposed SLA response time matrix",
+        completed: false,
+      },
+    ],
+    commentsCount: 2,
+    createdAt: "2026-07-25T14:00:00Z",
+    updatedAt: "2026-07-26T08:25:00Z",
+  },
+  {
+    id: "task-111",
+    title: "Legacy SSL Certificate Renewal & Key Rotation (Archived)",
+    description:
+      "Completed historical SSL certificate key rotation and archived security audit logs.",
+    status: "archived",
+    priority: "low",
+    clientId: "",
+    assigneeId: "user-5",
+    startDate: "2026-06-01",
+    dueDate: "2026-06-15",
+    type: "Task",
+    subtasks: [
+      {
+        id: "sub-22",
+        title: "Store legacy certificate keys in vault",
+        completed: true,
+      },
+    ],
+    commentsCount: 0,
+    createdAt: "2026-06-01T10:00:00Z",
+    updatedAt: "2026-06-15T18:00:00Z",
   },
 ];

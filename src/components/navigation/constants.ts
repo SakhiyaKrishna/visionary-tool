@@ -8,6 +8,6 @@ export const menuItems: {
 }[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "tasks", label: "TASK MANAGEMENT", icon: ListTodo },
-  { id: "clients", label: "CLIENT MANAGEMENT", icon: Briefcase },
-  { id: "leads", label: "LEAD MANAGEMENT", icon: Users },
+  //   { id: "clients", label: "CLIENT MANAGEMENT", icon: Briefcase },
+  //   { id: "leads", label: "LEAD MANAGEMENT", icon: Users },
 ];
