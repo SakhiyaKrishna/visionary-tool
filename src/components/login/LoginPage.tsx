@@ -9,7 +9,7 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, usersList = DEFAULT_USERS }) => {
-    const [username, setUsername] = useState('superadmin@sangamwealth.com');
+    const [username, setUsername] = useState('alex.vance@sangamwealth.com');
     const [password, setPassword] = useState('password123');
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -28,14 +28,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, usersList = DEFAU
             return;
         }
 
-        // Match strictly by email, id, full name, or email prefix
-        const matchedUser = usersList.find(
-            (u) =>
-                u.email.toLowerCase() === inputVal ||
-                u.id.toLowerCase() === inputVal ||
-                u.name.toLowerCase() === inputVal ||
-                u.email.split('@')[0].toLowerCase() === inputVal
-        );
+        // Match strictly by email, id, full name, first name, email prefix, or role alias
+        const matchedUser = usersList.find((u) => {
+            const emailLower = u.email.toLowerCase();
+            const nameLower = u.name.toLowerCase();
+            const firstNameLower = nameLower.split(' ')[0];
+            const idLower = u.id.toLowerCase();
+            const emailPrefix = emailLower.split('@')[0];
+
+            return (
+                emailLower === inputVal ||
+                idLower === inputVal ||
+                nameLower === inputVal ||
+                firstNameLower === inputVal ||
+                emailPrefix === inputVal ||
+                (inputVal === 'superadmin@sangamwealth.com' && u.role === 'super_admin') ||
+                (inputVal === 'admin@sangamwealth.com' && u.role === 'admin') ||
+                (inputVal === 'staff@sangamwealth.com' && u.role === 'staff')
+            );
+        });
 
         if (!matchedUser) {
             setErrorMsg('Invalid username or email. Account does not exist.');
