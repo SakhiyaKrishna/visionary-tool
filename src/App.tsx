@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { CheckCircle2, X, Lock, ShieldAlert, ArrowRight, RefreshCw, UserCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckCircle2, X, Lock } from 'lucide-react';
 import {
   INITIAL_CLIENTS,
   INITIAL_TASKS,
@@ -11,10 +11,9 @@ import {
   RemoteTeamMember,
   Task,
   TaskStatus,
-  AppUser,
-  UserRole
+  AppUser
 } from './types';
-import { DEFAULT_USERS, getRolePermissions } from './constants/auth';
+import { DEFAULT_USERS } from './constants/auth';
 import { LoginPage } from './components/login/LoginPage';
 // import { UserManagementModule } from './components/user-management/UserManagementModule';
 import { SidebarNavigation } from './components/navigation/SidebarNavigation';
@@ -31,14 +30,7 @@ import { ClientPortalModal } from './components/client-management/ClientPortalMo
 export default function App() {
   // Authentication & Users State
   const [usersList, setUsersList] = useState<AppUser[]>(DEFAULT_USERS);
-  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
-    try {
-      const saved = localStorage.getItem('sw_active_user');
-      return saved ? JSON.parse(saved) : DEFAULT_USERS[0]; // Default to Super Admin for easy initial load
-    } catch {
-      return DEFAULT_USERS[0];
-    }
-  });
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
 
   // Global Navigation State
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
@@ -84,12 +76,6 @@ export default function App() {
       console.error(e);
     }
     triggerToast("Logged out successfully.");
-  };
-
-  // User Management Handlers
-  const handleAddUser = (newUser: AppUser) => {
-    setUsersList((prev) => [...prev, newUser]);
-    triggerToast(`User ${newUser.name} created successfully.`);
   };
 
   // Modals
@@ -145,58 +131,9 @@ export default function App() {
     setClients((prev) => [newClient, ...prev]);
   };
 
-  const handleGenerateAiReport = async (client: Client) => {
-    try {
-      const activeTasks = tasks.filter((t) => t.clientId === client.id);
-      const res = await fetch('/api/ai/client-report', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          clientName: client.name,
-          activeTasks,
-          usedHours: client.hoursUsedThisMonth,
-          retainerHours: client.retainerHoursMonthly,
-          nps: client.npsScore,
-        }),
-      });
-      const data = await res.json();
-      setAiReportModalData({
-        clientName: client.name,
-        reportSummary: data.reportSummary || 'Weekly report generated successfully.',
-        aiNote: data.aiNote || '',
-      });
-    } catch (err) {
-      console.error('Error generating report:', err);
-      setAiReportModalData({
-        clientName: client.name,
-        reportSummary: `Weekly Status Report for ${client.name}:\n• Retainer Usage: ${client.hoursUsedThisMonth}/${client.retainerHoursMonthly} hours (${Math.round((client.hoursUsedThisMonth / client.retainerHoursMonthly) * 100)}% utilized).\n• CSAT: ${client.npsScore}/10 - Healthy collaboration.\n• Status: All sprint milestones tracking on schedule.`,
-        aiNote: 'Generated via client-side preview fallback.',
-      });
-    }
-  };
-
-  const handleFetchAiInsights = async () => {
-    try {
-      const res = await fetch('/api/ai/performance-insights', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teamMetrics: { memberCount: teamMembers.length, activeTasksCount: tasks.length } }),
-      });
-      const data = await res.json();
-      setAiInsightsData(data);
-    } catch (err) {
-      console.error('Error fetching AI insights:', err);
-      setAiInsightsData({
-        insights: [
-          'Team velocity is up 14% this sprint with 92% on-time milestone delivery.',
-          'Workload distribution notice: Alex is at 95% capacity; reallocating 2 design subtasks to Maya is recommended.',
-          'Timezone overlap optimal window is 2:00 PM UTC - 5:00 PM UTC for async standup syncs.',
-          'Client feedback average is 9.4/10 across active retainers.',
-        ],
-        aiNote: 'Generated via client-side preview fallback.',
-      });
-    }
-  };
+  if (!currentUser) {
+    return <LoginPage onLogin={handleLogin} usersList={usersList} />;
+  }
 
   return (
     <div className={`min-h-screen bg-teal-50/30 text-slate-900 font-sans antialiased selection:bg-teal-200 selection:text-teal-900 relative`}>
