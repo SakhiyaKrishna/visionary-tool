@@ -4,8 +4,11 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  LogOut,
+  User as UserIcon,
+  Lock
 } from 'lucide-react';
-import { ActiveTab } from '../../types';
+import { ActiveTab, AppUser } from '../../types';
 import { menuItems } from './constants';
 
 interface SidebarNavigationProps {
@@ -14,6 +17,8 @@ interface SidebarNavigationProps {
   onToggleSidebar: () => void;
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
+  currentUser: AppUser;
+  onLogout: () => void;
 }
 
 export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
@@ -21,6 +26,8 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   onToggleSidebar,
   activeTab,
   onTabChange,
+  currentUser,
+  onLogout,
 }) => {
 
   const brandTitle = "Sangam Wealth";
@@ -49,6 +56,14 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
             </p>
           </div>
         </div>
+
+        <button
+          onClick={onLogout}
+          title="Logout"
+          className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
       </header>
 
       {/* Backdrop overlay for mobile drawer */}
@@ -76,41 +91,50 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
               {menuItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
+                const hasPermission =
+                  !item.requiredPermission || currentUser.permissions[item.requiredPermission];
+
                 return (
                   <button
                     key={item.id}
                     onClick={() => onTabChange(item.id)}
-                    title={item.label}
-                    className={`p-2.5 rounded-xl transition-all cursor-pointer ${isActive
+                    title={`${item.label} ${!hasPermission ? '(Restricted)' : ''}`}
+                    className={`p-2.5 rounded-xl transition-all cursor-pointer relative ${isActive
                       ? 'bg-teal-600 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-teal-900 hover:bg-teal-50'
+                      : hasPermission
+                        ? 'text-slate-500 hover:text-teal-900 hover:bg-teal-50'
+                        : 'text-slate-300 hover:text-slate-500'
                       }`}
                   >
                     <Icon className="w-4 h-4 stroke-[2.5]" />
+                    {!hasPermission && (
+                      <Lock className="w-2.5 h-2.5 text-amber-500 absolute top-1 right-1" />
+                    )}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="w-9 h-9 rounded-xl bg-teal-800 text-white font-black text-xs flex items-center justify-center shadow-xs ring-2 ring-teal-600/30">
-            SW
-          </div>
+          <button
+            onClick={onLogout}
+            title="Logout"
+            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       )}
 
       {/* Left Sidebar Panel (Responsive: drawer on mobile, sticky sidebar on desktop) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen bg-white border-r border-teal-100 flex flex-col justify-between shrink-0 shadow-xl lg:shadow-xs transition-all duration-300 ease-in-out ${isOpen
-          ? 'w-72 translate-x-0'
-          : 'w-72 -translate-x-full lg:hidden'
+        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen bg-white border-r border-teal-100 flex flex-col justify-between shrink-0 shadow-xl lg:shadow-xs transition-all duration-300 ease-in-out ${isOpen ? 'w-72 translate-x-0' : 'w-72 -translate-x-full lg:hidden'
           }`}
       >
         {/* Top Header & Brand */}
-        <div className="p-5 space-y-6 flex-1 flex flex-col overflow-y-auto scrollbar-none">
-
-          {/* Brand Title & Hamburger Close Button (Two-line text) */}
-          <div className="flex items-center justify-between pb-4 border-b border-teal-100">
+        <div className="p-5 space-y-5 flex-1 flex flex-col overflow-y-auto scrollbar-none">
+          {/* Brand Title & Hamburger Close Button */}
+          <div className="flex items-center justify-between pb-3 border-b border-teal-100">
             <div>
               <h1 className="text-base font-black text-teal-900 font-sans tracking-tight leading-none">
                 {brandTitle}
@@ -131,21 +155,37 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
           </div>
 
           {/* Navigation Items */}
-          <div className="space-y-1 pt-2 flex-1">
+          <div className="space-y-1 flex-1">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1">
+              Main Menu
+            </p>
+
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
+              const hasPermission =
+                !item.requiredPermission || currentUser.permissions[item.requiredPermission];
+
               return (
                 <button
                   key={item.id}
                   onClick={() => onTabChange(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${isActive
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${isActive
                     ? 'bg-teal-600 text-white shadow-xs font-bold'
                     : 'text-slate-600 hover:text-teal-900 hover:bg-slate-100/80'
                     }`}
                 >
-                  <Icon className="w-4 h-4 stroke-[2.5]" />
-                  <span>{item.label}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 stroke-[2.5] shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+
+                  {!hasPermission && (
+                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md shrink-0">
+                      <Lock className="w-2.5 h-2.5" />
+                      Restricted
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -153,31 +193,40 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
         </div>
 
         {/* Bottom Profile Section */}
-        <div className="p-4 m-3 bg-teal-50/80 rounded-2xl border border-teal-200/80 space-y-3 shrink-0">
-          <div className="flex items-center gap-3 pt-1">
-            <div className="relative shrink-0">
-              <div className="w-10 h-10 rounded-xl bg-teal-800 text-white font-black text-xs flex items-center justify-center shadow-xs ring-2 ring-teal-600/30">
-                SW
+        <div className="p-3.5 m-3 bg-teal-50/90 rounded-2xl border border-teal-200/80 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src={currentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'}
+                alt={currentUser.name}
+                className="w-9 h-9 rounded-xl object-cover border border-teal-300/60 shrink-0"
+              />
+              <div className="min-w-0 space-y-0.5">
+                <h4 className="text-xs font-black text-teal-950 truncate">
+                  {currentUser.name}
+                </h4>
+                <p className="text-[10px] font-bold text-slate-500 truncate">
+                  {currentUser.title} - {currentUser.department}
+                </p>
+                <p className="text-[10px] font-mono text-slate-500 truncate">
+                  {currentUser.email}
+                </p>
               </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
             </div>
 
-            <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-black text-teal-950 truncate">
-                Alex Vance
-              </h4>
-              <p className="text-[10px] font-bold text-slate-500 truncate">
-                Lead Ops Specialist
-              </p>
-              <p className="text-[9px] font-mono font-semibold text-teal-700 mt-0.5">
-                alex.vance@remoteops.io
-              </p>
-            </div>
+            <button
+              onClick={onLogout}
+              title="Sign Out"
+              className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-100/60 rounded-xl transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </aside>
     </>
   );
 };
+
 
 

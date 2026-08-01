@@ -89,14 +89,7 @@ export interface RemoteTeamMember {
   };
 }
 
-export type ActiveTab =
-  | "home"
-  | "tasks"
-  | "clients"
-  | "leads"
-  | "performance"
-  | "checkins"
-  | "spec_tokens";
+export type ActiveTab = "home" | "tasks" | "clients" | "leads" | "users";
 export type TaskViewMode = "kanban" | "list" | "timeline";
 
 export interface WireframeAnnotation {
@@ -105,4 +98,30 @@ export interface WireframeAnnotation {
   uxRationale: string;
   designSpecs: string;
   targetSelector: string;
+}
+
+export type UserRole = "super_admin" | "admin" | "staff";
+
+export interface UserPermissions {
+  canManageUsers: boolean;
+  canDeleteTasks: boolean;
+  canDeleteClients: boolean;
+  canCreateTasks: boolean;
+  canCreateClients: boolean;
+  canViewFinancials: boolean;
+  canViewLeads: boolean;
+  canViewPerformance: boolean;
+  canManageRoles: boolean;
+}
+
+export interface AppUser {
+  id: string;
+  name: string;
+  email: string;
+  password?: string;
+  role: UserRole;
+  avatar?: string;
+  title: string;
+  department: string;
+  permissions: UserPermissions;
 }

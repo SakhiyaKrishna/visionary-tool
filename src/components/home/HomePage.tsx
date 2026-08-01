@@ -6,9 +6,11 @@ import {
   ArrowRight,
   FilePlus,
   Send,
-  TrendingUp
+  TrendingUp,
+  Shield,
+  User as UserIcon
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, ActiveTab } from '../../types';
+import { Task, Client, RemoteTeamMember, ActiveTab, AppUser } from '../../types';
 
 interface HomePageProps {
   tasks: Task[];
@@ -17,6 +19,7 @@ interface HomePageProps {
   onNavigate: (tab: ActiveTab) => void;
   onOpenNewTaskModal: () => void;
   onSelectTask: (task: Task) => void;
+  currentUser?: AppUser;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -26,6 +29,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onOpenNewTaskModal,
   onSelectTask,
+  currentUser,
 }) => {
   // Determine greeting based on local time
   const [greeting, setGreeting] = React.useState('Good Day');
@@ -87,13 +91,15 @@ export const HomePage: React.FC<HomePageProps> = ({
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-800/60 border border-teal-400/30 text-cyan-200 text-xs font-semibold backdrop-blur-xs">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-              <span>Sangam Wealth Private Limited • Operational Dashboard</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-800/60 border border-teal-400/30 text-cyan-200 text-xs font-semibold backdrop-blur-xs">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Sangam Wealth Private Limited • Operational Dashboard</span>
+              </div>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              {greeting}, Alex! 👋
+              {greeting}, {currentUser?.name || 'Users'}! 👋
             </h1>
 
             <p className="text-cyan-100/90 text-sm font-normal leading-relaxed">
@@ -208,10 +214,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className={`w-2.5 h-2.5 rounded-full shrink-0 ${task.priority === 'urgent'
-                          ? 'bg-rose-500'
-                          : task.priority === 'high'
-                            ? 'bg-amber-500'
-                            : 'bg-teal-500'
+                        ? 'bg-rose-500'
+                        : task.priority === 'high'
+                          ? 'bg-amber-500'
+                          : 'bg-teal-500'
                         }`}
                     />
                     <div className="min-w-0">

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { CheckCircle2, X, Lock, ShieldAlert, ArrowRight, RefreshCw, UserCheck } from 'lucide-react';
 import {
   INITIAL_CLIENTS,
   INITIAL_TASKS,
@@ -11,19 +11,35 @@ import {
   RemoteTeamMember,
   Task,
   TaskStatus,
+  AppUser,
+  UserRole
 } from './types';
+import { DEFAULT_USERS, getRolePermissions } from './constants/auth';
+import { LoginPage } from './components/login/LoginPage';
+// import { UserManagementModule } from './components/user-management/UserManagementModule';
 import { SidebarNavigation } from './components/navigation/SidebarNavigation';
 import { HomePage } from './components/home/HomePage';
 import { TaskManagementModule } from './components/task-management/TaskManagementModule';
-import { ClientManagementModule } from './components/client-management/ClientManagementModule';
-import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
-import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
+// import { ClientManagementModule } from './components/client-management/ClientManagementModule';
+// import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
+// import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
 import { TaskModal } from './components/task-management/TaskModal';
 import { NewTaskModal } from './components/task-management/NewTaskModal';
 import { NewClientModal } from './components/client-management/NewClientModal';
 import { ClientPortalModal } from './components/client-management/ClientPortalModal';
 
 export default function App() {
+  // Authentication & Users State
+  const [usersList, setUsersList] = useState<AppUser[]>(DEFAULT_USERS);
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
+    try {
+      const saved = localStorage.getItem('sw_active_user');
+      return saved ? JSON.parse(saved) : DEFAULT_USERS[0]; // Default to Super Admin for easy initial load
+    } catch {
+      return DEFAULT_USERS[0];
+    }
+  });
+
   // Global Navigation State
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
 
@@ -48,6 +64,34 @@ export default function App() {
     }, 4000);
   };
 
+  // Login Handler
+  const handleLogin = (user: AppUser) => {
+    setCurrentUser(user);
+    try {
+      localStorage.setItem('sw_active_user', JSON.stringify(user));
+    } catch (e) {
+      console.error(e);
+    }
+    triggerToast(`Welcome back, ${user.name}!`);
+  };
+
+  // Logout Handler
+  const handleLogout = () => {
+    setCurrentUser(null);
+    try {
+      localStorage.removeItem('sw_active_user');
+    } catch (e) {
+      console.error(e);
+    }
+    triggerToast("Logged out successfully.");
+  };
+
+  // User Management Handlers
+  const handleAddUser = (newUser: AppUser) => {
+    setUsersList((prev) => [...prev, newUser]);
+    triggerToast(`User ${newUser.name} created successfully.`);
+  };
+
   // Modals
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState<boolean>(false);
@@ -57,6 +101,20 @@ export default function App() {
   // AI Generated Report State
   const [aiReportModalData, setAiReportModalData] = useState<{ clientName: string; reportSummary: string; aiNote: string } | null>(null);
   const [aiInsightsData, setAiInsightsData] = useState<{ insights: string[]; aiNote: string } | null>(null);
+
+  // Check permission for active tab
+  const hasAccessToActiveTab = () => {
+    if (!currentUser) return false;
+    if (activeTab === 'home' || activeTab === 'tasks' || activeTab === 'clients') return true;
+    if (activeTab === 'leads') return currentUser.permissions.canViewLeads;
+    if (activeTab === 'users') return currentUser.permissions.canManageUsers;
+    return true;
+  };
+
+  // Render Login Page if not authenticated
+  if (!currentUser) {
+    return <LoginPage onLogin={handleLogin} usersList={usersList} />;
+  }
 
   // Task Handlers
   const handleUpdateTaskStatus = (taskId: string, newStatus: TaskStatus) => {
@@ -153,6 +211,8 @@ export default function App() {
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           activeTab={activeTab}
           onTabChange={(tab) => setActiveTab(tab)}
+          currentUser={currentUser}
+          onLogout={handleLogout}
         />
 
         {/* Right Workspace Area */}
@@ -160,75 +220,83 @@ export default function App() {
 
           {/* Main View Area */}
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
-            {activeTab === 'home' && (
-              <HomePage
-                tasks={tasks}
-                clients={clients}
-                teamMembers={teamMembers}
-                onNavigate={(tab) => setActiveTab(tab)}
-                onOpenNewTaskModal={() => setIsNewTaskModalOpen(true)}
-                onSelectTask={(task) => setSelectedTask(task)}
-              />
-            )}
+            {!hasAccessToActiveTab() ? (
+              <div className="bg-white rounded-3xl p-8 border border-amber-200 shadow-sm max-w-2xl mx-auto text-center space-y-5 my-12">
+                <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto shadow-inner">
+                  <Lock className="w-8 h-8 stroke-[2.5]" />
+                </div>
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-800 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
+                    Restricted Access
+                  </span>
+                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                    Permission Required
+                  </h2>
+                  <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                    You do not have permission to view this section.
+                  </p>
+                </div>
 
-            {activeTab === 'tasks' && (
-              <TaskManagementModule
-                tasks={tasks}
-                clients={clients}
-                teamMembers={teamMembers}
-                searchQuery={searchQuery}
-                onSelectTask={(task) => setSelectedTask(task)}
-                onUpdateTaskStatus={handleUpdateTaskStatus}
-                onOpenNewTaskModal={() => setIsNewTaskModalOpen(true)}
-              />
-            )}
-
-            {activeTab === 'clients' && (
-              <ClientManagementModule
-                clients={clients}
-                tasks={tasks}
-                onOpenNewClientModal={() => setIsNewClientModalOpen(true)}
-                onGenerateAiReport={handleGenerateAiReport}
-                onSelectClientPortal={(client) => setSelectedPortalClient(client)}
-              />
-            )}
-
-            {activeTab === 'leads' && (
-              <LeadManagementModule />
-            )}
-
-            {activeTab === 'performance' && (
-              <PerformanceTrackerModule
-                teamMembers={teamMembers}
-                tasks={tasks}
-                onFetchAiInsights={handleFetchAiInsights}
-              />
-            )}
-
-            {/* AI Insights Display Banner */}
-            {aiInsightsData && activeTab === 'performance' && (
-              <div className="mt-6 bg-teal-900 text-white rounded-2xl p-5 shadow-lg border border-teal-700 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-mono font-bold text-sm text-teal-200">🤖 AI Performance Insights Report</h3>
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <button
-                    onClick={() => setAiInsightsData(null)}
-                    className="text-xs text-teal-300 hover:text-white px-2 py-1 rounded bg-teal-800"
+                    onClick={() => setActiveTab('home')}
+                    className="px-5 py-2.5 bg-teal-600 text-white font-bold text-xs rounded-xl hover:bg-teal-700 transition-all cursor-pointer"
                   >
-                    Dismiss
+                    Return to Home
                   </button>
                 </div>
-                <ul className="space-y-1.5 text-xs font-sans text-teal-100">
-                  {aiInsightsData.insights.map((insight, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="text-teal-400 font-bold">•</span>
-                      <span>{insight}</span>
-                    </li>
-                  ))}
-                </ul>
-                {aiInsightsData.aiNote && (
-                  <p className="text-[10px] text-teal-300 font-mono pt-1">{aiInsightsData.aiNote}</p>
-                )}
               </div>
+            ) : (
+              <>
+                {activeTab === 'home' && (
+                  <HomePage
+                    tasks={tasks}
+                    clients={clients}
+                    teamMembers={teamMembers}
+                    onNavigate={(tab) => setActiveTab(tab)}
+                    onOpenNewTaskModal={() => setIsNewTaskModalOpen(true)}
+                    onSelectTask={(task) => setSelectedTask(task)}
+                    currentUser={currentUser}
+                  />
+                )}
+
+                {activeTab === 'tasks' && (
+                  <TaskManagementModule
+                    tasks={tasks}
+                    clients={clients}
+                    teamMembers={teamMembers}
+                    searchQuery={searchQuery}
+                    onSelectTask={(task) => setSelectedTask(task)}
+                    onUpdateTaskStatus={handleUpdateTaskStatus}
+                    onOpenNewTaskModal={() => setIsNewTaskModalOpen(true)}
+                  />
+                )}
+
+                {/* {activeTab === 'clients' && (
+                  <ClientManagementModule
+                    clients={clients}
+                    tasks={tasks}
+                    onOpenNewClientModal={() => setIsNewClientModalOpen(true)}
+                    onGenerateAiReport={handleGenerateAiReport}
+                    onSelectClientPortal={(client) => setSelectedPortalClient(client)}
+                    currentUser={currentUser}
+                  />
+                )}
+
+                {activeTab === 'leads' && (
+                  <LeadManagementModule />
+                )}
+
+                {activeTab === 'users' && (
+                  <UserManagementModule
+                    currentUser={currentUser}
+                    usersList={usersList}
+                    onAddUser={handleAddUser}
+                    onUpdateUserRole={handleUpdateUserRole}
+                    onDeleteUser={handleDeleteUser}
+                  />
+                )} */}
+              </>
             )}
           </main>
         </div>
