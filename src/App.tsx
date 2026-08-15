@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, X, Lock } from 'lucide-react';
+import { CheckCircle2, X, Lock, Sparkles } from 'lucide-react';
 import {
   INITIAL_CLIENTS,
   INITIAL_TASKS,
@@ -11,21 +11,20 @@ import {
   RemoteTeamMember,
   Task,
   TaskStatus,
-  AppUser
+  AppUser,
+  UserRole
 } from './types';
-import { DEFAULT_USERS } from './constants/auth';
+import { DEFAULT_USERS, getRolePermissions } from './constants/auth';
 import { LoginPage } from './components/login/LoginPage';
-// import { UserManagementModule } from './components/user-management/UserManagementModule';
+import { UserManagementModule } from './components/user-management/UserManagementModule';
 import { SidebarNavigation } from './components/navigation/SidebarNavigation';
 import { HomePage } from './components/home/HomePage';
 import { TaskManagementModule } from './components/task-management/TaskManagementModule';
-// import { ClientManagementModule } from './components/client-management/ClientManagementModule';
-// import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
-// import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
+import { ClientManagementModule } from './components/client-management/ClientManagementModule';
+import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
+import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
 import { TaskModal } from './components/task-management/TaskModal';
 import { NewTaskModal } from './components/task-management/NewTaskModal';
-import { NewClientModal } from './components/client-management/NewClientModal';
-import { ClientPortalModal } from './components/client-management/ClientPortalModal';
 
 export default function App() {
   // Authentication & Users State
@@ -78,21 +77,46 @@ export default function App() {
     triggerToast("Logged out successfully.");
   };
 
+  // User Management Handlers
+  const handleAddUser = (newUser: AppUser) => {
+    setUsersList((prev) => [...prev, newUser]);
+    triggerToast(`User ${newUser.name} added successfully.`);
+  };
+
+  const handleUpdateUserRole = (userId: string, newRole: UserRole) => {
+    setUsersList((prev) =>
+      prev.map((u) =>
+        u.id === userId
+          ? { ...u, role: newRole, permissions: getRolePermissions(newRole) }
+          : u
+      )
+    );
+    triggerToast(`Role updated successfully.`);
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    setUsersList((prev) => prev.filter((u) => u.id !== userId));
+    triggerToast(`User removed successfully.`);
+  };
+
   // Modals
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState<boolean>(false);
-  const [isNewClientModalOpen, setIsNewClientModalOpen] = useState<boolean>(false);
-  const [selectedPortalClient, setSelectedPortalClient] = useState<Client | null>(null);
 
-  // AI Generated Report State
-  const [aiReportModalData, setAiReportModalData] = useState<{ clientName: string; reportSummary: string; aiNote: string } | null>(null);
-  const [aiInsightsData, setAiInsightsData] = useState<{ insights: string[]; aiNote: string } | null>(null);
+  // Performance Insights Handler (Client-side)
+  const handleFetchAiInsights = () => {
+    triggerToast('Analyzing team performance metrics...');
+    const avgVelocity = Math.round(teamMembers.reduce((acc, m) => acc + m.velocityScore, 0) / (teamMembers.length || 1));
+    const avgCsat = (teamMembers.reduce((acc, m) => acc + m.csatAvg, 0) / (teamMembers.length || 1)).toFixed(2);
+    const completedTasks = tasks.filter((t) => t.status === 'completed').length;
+  };
 
   // Check permission for active tab
   const hasAccessToActiveTab = () => {
     if (!currentUser) return false;
     if (activeTab === 'home' || activeTab === 'tasks' || activeTab === 'clients') return true;
     if (activeTab === 'leads') return currentUser.permissions.canViewLeads;
+    // if (activeTab === 'performance') return currentUser.permissions.canViewPerformance;
     if (activeTab === 'users') return currentUser.permissions.canManageUsers;
     return true;
   };
@@ -127,18 +151,52 @@ export default function App() {
     triggerToast("Task added successfully");
   };
 
-  const handleCreateClient = (newClient: Client) => {
+  // Client Handlers
+  const handleCreateClient = (newClientData: Omit<Client, 'id'>) => {
+    const newClient: Client = {
+      ...newClientData,
+      id: `client-${Date.now()}`,
+      status: newClientData.status || 'Active',
+      isActive: newClientData.status === 'Inactive' ? false : true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
     setClients((prev) => [newClient, ...prev]);
+    triggerToast(`Client "${newClient.name}" added successfully`);
   };
 
-  if (!currentUser) {
-    return <LoginPage onLogin={handleLogin} usersList={usersList} />;
-  }
+  const handleUpdateClient = (updatedClient: Client) => {
+    setClients((prev) =>
+      prev.map((c) => (c.id === updatedClient.id ? updatedClient : c))
+    );
+    triggerToast(`Client "${updatedClient.name}" updated successfully`);
+  };
+
+  const handleToggleClientStatus = (clientId: string, currentStatus: 'Active' | 'Inactive') => {
+    const nextStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+    setClients((prev) =>
+      prev.map((c) =>
+        c.id === clientId
+          ? {
+            ...c,
+            status: nextStatus,
+            isActive: nextStatus === 'Active',
+            updatedAt: new Date().toISOString(),
+          }
+          : c
+      )
+    );
+  };
+
+  const handleDeleteClient = (clientId: string) => {
+    setClients((prev) => prev.filter((c) => c.id !== clientId));
+    triggerToast("Client deleted successfully");
+  };
 
   return (
     <div className={`min-h-screen bg-teal-50/30 text-slate-900 font-sans antialiased selection:bg-teal-200 selection:text-teal-900 relative`}>
 
-      {/* 2. Main Flex Container: Left Sidebar Navigation & Right Workspace */}
+      {/* Main Flex Container: Left Sidebar Navigation & Right Workspace */}
       <div className="flex flex-col lg:flex-row min-h-[calc(100vh-45px)]">
 
         {/* Left Side Navigation Bar */}
@@ -209,20 +267,28 @@ export default function App() {
                   />
                 )}
 
-                {/* {activeTab === 'clients' && (
+                {activeTab === 'clients' && (
                   <ClientManagementModule
                     clients={clients}
-                    tasks={tasks}
-                    onOpenNewClientModal={() => setIsNewClientModalOpen(true)}
-                    onGenerateAiReport={handleGenerateAiReport}
-                    onSelectClientPortal={(client) => setSelectedPortalClient(client)}
-                    currentUser={currentUser}
+                    onAddClient={handleCreateClient}
+                    onUpdateClient={handleUpdateClient}
+                    onToggleClientStatus={handleToggleClientStatus}
+                    onDeleteClient={handleDeleteClient}
+                    onTriggerToast={triggerToast}
                   />
                 )}
 
                 {activeTab === 'leads' && (
                   <LeadManagementModule />
                 )}
+
+                {/* {activeTab === 'performance' && (
+                  <PerformanceTrackerModule
+                    teamMembers={teamMembers}
+                    tasks={tasks}
+                    onFetchAiInsights={handleFetchAiInsights}
+                  />
+                )} */}
 
                 {activeTab === 'users' && (
                   <UserManagementModule
@@ -232,7 +298,7 @@ export default function App() {
                     onUpdateUserRole={handleUpdateUserRole}
                     onDeleteUser={handleDeleteUser}
                   />
-                )} */}
+                )}
               </>
             )}
           </main>
@@ -262,56 +328,6 @@ export default function App() {
         />
       )}
 
-      {/* New Client Modal */}
-      {isNewClientModalOpen && (
-        <NewClientModal
-          onClose={() => setIsNewClientModalOpen(false)}
-          onCreateClient={handleCreateClient}
-        />
-      )}
-
-      {/* Client Portal Modal */}
-      {selectedPortalClient && (
-        <ClientPortalModal
-          client={selectedPortalClient}
-          tasks={tasks}
-          onClose={() => setSelectedPortalClient(null)}
-        />
-      )}
-
-      {/* AI Client Report Modal */}
-      {aiReportModalData && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-teal-200 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">
-                AI Client Update • {aiReportModalData.clientName}
-              </h3>
-              <button
-                onClick={() => setAiReportModalData(null)}
-                className="text-slate-400 hover:text-slate-700 text-xs font-bold"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">
-              {aiReportModalData.reportSummary}
-            </div>
-            {aiReportModalData.aiNote && (
-              <p className="text-[10px] text-teal-700 font-mono">{aiReportModalData.aiNote}</p>
-            )}
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={() => setAiReportModalData(null)}
-                className="px-4 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl hover:bg-teal-700 cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-[100] flex items-center gap-3 bg-teal-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-teal-500/50 animate-in slide-in-from-top-3 fade-in duration-200 max-w-sm">
@@ -331,3 +347,4 @@ export default function App() {
     </div>
   );
 }
+
