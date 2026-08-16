@@ -188,9 +188,17 @@ export default function App() {
     );
   };
 
-  const handleDeleteClient = (clientId: string) => {
-    setClients((prev) => prev.filter((c) => c.id !== clientId));
-    triggerToast("Client deleted successfully");
+  const handleToggleUserStatus = (userId: string, currentStatus: 'Active' | 'Inactive') => {
+    const newStatus: 'Active' | 'Inactive' = currentStatus === 'Active' ? 'Inactive' : 'Active';
+    const newIsActive = newStatus === 'Active';
+    setUsersList((prev) =>
+      prev.map((u) =>
+        u.id === userId
+          ? { ...u, status: newStatus, isActive: newIsActive }
+          : u
+      )
+    );
+    triggerToast(`User account ${newStatus === 'Active' ? 'activated' : 'deactivated'} successfully.`);
   };
 
   return (
@@ -273,7 +281,6 @@ export default function App() {
                     onAddClient={handleCreateClient}
                     onUpdateClient={handleUpdateClient}
                     onToggleClientStatus={handleToggleClientStatus}
-                    onDeleteClient={handleDeleteClient}
                     onTriggerToast={triggerToast}
                   />
                 )}
@@ -296,6 +303,7 @@ export default function App() {
                     usersList={usersList}
                     onAddUser={handleAddUser}
                     onUpdateUserRole={handleUpdateUserRole}
+                    onToggleUserStatus={handleToggleUserStatus}
                     onDeleteUser={handleDeleteUser}
                   />
                 )}

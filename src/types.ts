@@ -131,4 +131,6 @@ export interface AppUser {
   title: string;
   department: string;
   permissions: UserPermissions;
+  status?: "Active" | "Inactive";
+  isActive?: boolean;
 }

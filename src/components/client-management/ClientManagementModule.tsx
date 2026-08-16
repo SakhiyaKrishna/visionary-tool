@@ -7,18 +7,6 @@ import {
   Edit,
   Power,
   PowerOff,
-  Trash2,
-  Filter,
-  CheckCircle2,
-  XCircle,
-  CreditCard,
-  Calendar,
-  Phone,
-  Mail,
-  Shield,
-  UserCheck,
-  UserX,
-  AlertCircle
 } from 'lucide-react';
 import { Client } from '../../types';
 import { ClientModal } from './NewClientModal';
@@ -213,8 +201,8 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
               id="filter-all-clients-btn"
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${statusFilter === 'all'
-                  ? 'bg-white text-teal-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-teal-900 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
                 }`}
             >
               All ({totalCount})
@@ -223,8 +211,8 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
               id="filter-active-clients-btn"
               onClick={() => setStatusFilter('active')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${statusFilter === 'active'
-                  ? 'bg-white text-emerald-800 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-emerald-800 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
                 }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -234,8 +222,8 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
               id="filter-inactive-clients-btn"
               onClick={() => setStatusFilter('inactive')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${statusFilter === 'inactive'
-                  ? 'bg-white text-slate-800 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-slate-800 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
                 }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
@@ -365,8 +353,8 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
                               id={`toggle-status-btn-${client.id}`}
                               onClick={() => setClientToToggle(client)}
                               className={`p-1.5 rounded-lg border transition-all cursor-pointer ${isActive
-                                  ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-700'
-                                  : 'border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-700'
+                                ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-700'
+                                : 'border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-700'
                                 }`}
                               title={isActive ? 'Deactivate' : 'Activate'}
                               aria-label={isActive ? 'Deactivate' : 'Activate'}
@@ -456,8 +444,8 @@ export const ClientManagementModule: React.FC<ClientManagementModuleProps> = ({
                 type="button"
                 onClick={handleConfirmToggleStatus}
                 className={`px-5 py-2 rounded-xl text-xs font-bold text-white shadow-md transition-all cursor-pointer ${cIsActive(clientToToggle)
-                    ? 'bg-amber-600 hover:bg-amber-700'
-                    : 'bg-emerald-600 hover:bg-emerald-700'
+                  ? 'bg-amber-600 hover:bg-amber-700'
+                  : 'bg-emerald-600 hover:bg-emerald-700'
                   }`}
               >
                 {cIsActive(clientToToggle) ? 'Yes, Deactivate' : 'Yes, Activate'}
