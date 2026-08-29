@@ -8,7 +8,7 @@ import {
   User as UserIcon,
   Lock
 } from 'lucide-react';
-import { ActiveTab, AppUser } from '../../types';
+import { ActiveTab, AppUser } from '../../../types';
 import { menuItems } from './constants';
 
 interface SidebarNavigationProps {

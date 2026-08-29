@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { User, Lock, ArrowRight, ShieldAlert } from 'lucide-react';
-import { AppUser } from '../../types';
-import { DEFAULT_USERS } from '../../constants/auth';
+import { AppUser } from '../../../types';
+import { DEFAULT_USERS } from '../../../constants/auth';
 
 interface LoginPageProps {
     onLogin: (user: AppUser) => void;

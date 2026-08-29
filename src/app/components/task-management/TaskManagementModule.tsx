@@ -24,7 +24,7 @@ import {
   X,
   Columns
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskViewMode } from '../../types';
+import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskViewMode } from '../../../types';
 
 const ALL_COLUMNS: { key: TaskStatus; title: string; color: string; badgeBg: string; description: string }[] = [
   { key: 'todo', title: 'Todo', color: 'border-teal-300', badgeBg: 'bg-teal-50 text-teal-800 border border-teal-200', description: 'Queued for execution' },

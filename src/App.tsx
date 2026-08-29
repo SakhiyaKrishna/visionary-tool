@@ -15,16 +15,16 @@ import {
   UserRole
 } from './types';
 import { DEFAULT_USERS, getRolePermissions } from './constants/auth';
-import { LoginPage } from './components/login/LoginPage';
-import { UserManagementModule } from './components/user-management/UserManagementModule';
-import { SidebarNavigation } from './components/navigation/SidebarNavigation';
-import { HomePage } from './components/home/HomePage';
-import { TaskManagementModule } from './components/task-management/TaskManagementModule';
-import { ClientManagementModule } from './components/client-management/ClientManagementModule';
-import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
-import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
-import { TaskModal } from './components/task-management/TaskModal';
-import { NewTaskModal } from './components/task-management/NewTaskModal';
+import { LoginPage } from './app/components/login/LoginPage';
+import { SidebarNavigation } from './app/components/navigation/SidebarNavigation';
+import { UserManagementModule } from './app/components/user-management/UserManagementModule';
+import { HomePage } from './app/components/home/HomePage';
+import { TaskManagementModule } from './app/components/task-management/TaskManagementModule';
+import { ClientManagementModule } from './app/components/client-management/ClientManagementModule';
+import { LeadManagementModule } from './app/components/lead-management/LeadManagementModule';
+import { PerformanceTrackerModule } from './app/components/lead-management/PerformanceTrackerModule';
+import { TaskModal } from './app/components/task-management/TaskModal';
+import { NewTaskModal } from './app/components/task-management/NewTaskModal';
 
 export default function App() {
   // Authentication & Users State

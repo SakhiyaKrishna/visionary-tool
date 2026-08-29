@@ -8,7 +8,7 @@ import {
   Power,
   PowerOff,
 } from 'lucide-react';
-import { Client } from '../../types';
+import { Client } from '../../../types';
 import { ClientModal } from './NewClientModal';
 import { ViewClientModal } from './ViewClientModal';
 

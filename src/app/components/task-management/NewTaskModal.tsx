@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Clock, Building2, User, ChevronDown, AlertCircle } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskPriority, TaskStatus, TaskType } from '../../types';
+import { Task, Client, RemoteTeamMember, TaskPriority, TaskStatus, TaskType } from '../../../types';
 
 interface NewTaskModalProps {
   clients: Client[];

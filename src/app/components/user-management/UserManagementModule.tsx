@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Power, PowerOff, Shield, ArrowRight, X, CheckCircle2, UserX } from 'lucide-react';
-import { AppUser, UserRole } from '../../types';
-import { getRolePermissions } from '../../constants/auth';
+import { AppUser, UserRole } from '../../../types';
+import { getRolePermissions } from '../../../constants/auth';
 
 interface UserManagementModuleProps {
     currentUser: AppUser;

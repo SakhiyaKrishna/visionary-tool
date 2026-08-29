@@ -13,7 +13,7 @@ import {
     Copy,
     Check
 } from 'lucide-react';
-import { Client } from '../../types';
+import { Client } from '../../../types';
 
 interface ViewClientModalProps {
     isOpen: boolean;

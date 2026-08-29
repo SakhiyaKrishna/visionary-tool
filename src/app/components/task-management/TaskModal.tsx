@@ -17,7 +17,7 @@ import {
   Save,
   Trash2
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskComment, TaskType } from '../../types';
+import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskComment, TaskType } from '../../../types';
 
 interface TaskModalProps {
   task: Task;

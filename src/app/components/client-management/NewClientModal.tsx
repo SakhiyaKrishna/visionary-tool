@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, AlertCircle, User, CreditCard, Calendar, Phone, Mail, CheckCircle2, ShieldCheck } from 'lucide-react';
-import { Client } from '../../types';
+import { Client } from '../../../types';
 
 interface ClientModalProps {
   isOpen: boolean;
