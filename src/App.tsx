@@ -1,8 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CheckCircle2, X, Lock, Sparkles } from 'lucide-react';
 import {
-  INITIAL_CLIENTS,
-  INITIAL_TASKS,
   INITIAL_TEAM_MEMBERS
 } from './mockData';
 import {
@@ -14,7 +12,10 @@ import {
   AppUser,
   UserRole
 } from './types';
-import { DEFAULT_USERS, getRolePermissions } from './constants/auth';
+import { clearBackendSession } from './app/api/auth';
+import * as tasksApi from './app/api/tasks';
+import * as clientsApi from './app/api/clients';
+import * as usersApi from './app/api/users';
 import { LoginPage } from './app/components/login/LoginPage';
 import { SidebarNavigation } from './app/components/navigation/SidebarNavigation';
 import { UserManagementModule } from './app/components/user-management/UserManagementModule';
@@ -28,16 +29,63 @@ import { NewTaskModal } from './app/components/task-management/NewTaskModal';
 
 export default function App() {
   // Authentication & Users State
-  const [usersList, setUsersList] = useState<AppUser[]>(DEFAULT_USERS);
+  // Login authenticates against the real backend (see lib/api/auth.ts); the
+  // resulting session token is used for all subsequent API calls below.
+  // usersList is refreshed from the live Users API once authenticated.
+  const [usersList, setUsersList] = useState<AppUser[]>([]);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
 
   // Global Navigation State
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
 
   // Global Data State
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
   const [teamMembers] = useState<RemoteTeamMember[]>(INITIAL_TEAM_MEMBERS);
+
+  // Fetch live Tasks/Clients/Users from the backend once authenticated
+  useEffect(() => {
+    if (!currentUser) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const [tasksResult, clientsResult, usersResult] = await Promise.allSettled([
+          tasksApi.listTasks(),
+          clientsApi.listClients(),
+          // GET /users is admin-only on the backend — skip it for roles that
+          // can't manage users rather than letting its 403 fail the batch.
+          currentUser.permissions.canManageUsers
+            ? usersApi.listUsers()
+            : Promise.resolve<AppUser[]>([]),
+        ]);
+        if (cancelled) return;
+
+        if (tasksResult.status === 'fulfilled') setTasks(tasksResult.value);
+        if (clientsResult.status === 'fulfilled') setClients(clientsResult.value);
+        if (usersResult.status === 'fulfilled') setUsersList(usersResult.value);
+
+        const failed = [tasksResult, clientsResult, usersResult].some(
+          (r) => r.status === 'rejected',
+        );
+        if (failed) {
+          console.error(
+            'Failed to load some data from API',
+            [tasksResult, clientsResult, usersResult].filter((r) => r.status === 'rejected'),
+          );
+          triggerToast('Some data could not be loaded from the backend.');
+        }
+      } catch (e) {
+        console.error('Failed to load data from API', e);
+        triggerToast('Could not reach the backend API — showing empty state.');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -69,6 +117,7 @@ export default function App() {
   // Logout Handler
   const handleLogout = () => {
     setCurrentUser(null);
+    clearBackendSession();
     try {
       localStorage.removeItem('sw_active_user');
     } catch (e) {
@@ -78,25 +127,34 @@ export default function App() {
   };
 
   // User Management Handlers
-  const handleAddUser = (newUser: AppUser) => {
-    setUsersList((prev) => [...prev, newUser]);
-    triggerToast(`User ${newUser.name} added successfully.`);
+  const handleAddUser = async (newUser: AppUser) => {
+    try {
+      const created = await usersApi.createUser(newUser);
+      setUsersList((prev) => [...prev, created]);
+      triggerToast(`User ${created.name} added successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to add user: ${e.message || e}`);
+    }
   };
 
-  const handleUpdateUserRole = (userId: string, newRole: UserRole) => {
-    setUsersList((prev) =>
-      prev.map((u) =>
-        u.id === userId
-          ? { ...u, role: newRole, permissions: getRolePermissions(newRole) }
-          : u
-      )
-    );
-    triggerToast(`Role updated successfully.`);
+  const handleUpdateUserRole = async (userId: string, newRole: UserRole) => {
+    try {
+      const updated = await usersApi.updateUserRole(userId, newRole);
+      setUsersList((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      triggerToast(`Role updated successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to update role: ${e.message || e}`);
+    }
   };
 
-  const handleDeleteUser = (userId: string) => {
-    setUsersList((prev) => prev.filter((u) => u.id !== userId));
-    triggerToast(`User removed successfully.`);
+  const handleDeleteUser = async (userId: string) => {
+    try {
+      await usersApi.deleteUser(userId);
+      setUsersList((prev) => prev.filter((u) => u.id !== userId));
+      triggerToast(`User removed successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to remove user: ${e.message || e}`);
+    }
   };
 
   // Modals
@@ -123,82 +181,78 @@ export default function App() {
 
   // Render Login Page if not authenticated
   if (!currentUser) {
-    return <LoginPage onLogin={handleLogin} usersList={usersList} />;
+    return <LoginPage onLogin={handleLogin} />;
   }
 
   // Task Handlers
-  const handleUpdateTaskStatus = (taskId: string, newStatus: TaskStatus) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus, updatedAt: new Date().toISOString() } : t))
-    );
+  const handleUpdateTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
+    try {
+      const updated = await tasksApi.updateTaskStatus(taskId, newStatus);
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+    } catch (e: any) {
+      triggerToast(`Failed to update task status: ${e.message || e}`);
+    }
   };
 
-  const handleUpdateTask = (updatedTask: Task) => {
-    setTasks((prev) => prev.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
+  const handleUpdateTask = async (updatedTask: Task) => {
+    try {
+      const updated = await tasksApi.updateTask(updatedTask);
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    } catch (e: any) {
+      triggerToast(`Failed to update task: ${e.message || e}`);
+    }
   };
 
-  const handleCreateTask = (
+  const handleCreateTask = async (
     newTaskData: Omit<Task, 'id' | 'commentsCount' | 'updatedAt'>
   ) => {
-    const created: Task = {
-      ...newTaskData,
-      id: `task-${Date.now()}`,
-      commentsCount: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setTasks((prev) => [created, ...prev]);
-    triggerToast("Task added successfully");
+    try {
+      const created = await tasksApi.createTask(newTaskData);
+      setTasks((prev) => [created, ...prev]);
+      triggerToast("Task added successfully");
+    } catch (e: any) {
+      triggerToast(`Failed to add task: ${e.message || e}`);
+    }
   };
 
   // Client Handlers
-  const handleCreateClient = (newClientData: Omit<Client, 'id'>) => {
-    const newClient: Client = {
-      ...newClientData,
-      id: `client-${Date.now()}`,
-      status: newClientData.status || 'Active',
-      isActive: newClientData.status === 'Inactive' ? false : true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setClients((prev) => [newClient, ...prev]);
-    triggerToast(`Client "${newClient.name}" added successfully`);
+  const handleCreateClient = async (newClientData: Omit<Client, 'id'>) => {
+    try {
+      const created = await clientsApi.createClient(newClientData);
+      setClients((prev) => [created, ...prev]);
+      triggerToast(`Client "${created.name}" added successfully`);
+    } catch (e: any) {
+      triggerToast(`Failed to add client: ${e.message || e}`);
+    }
   };
 
-  const handleUpdateClient = (updatedClient: Client) => {
-    setClients((prev) =>
-      prev.map((c) => (c.id === updatedClient.id ? updatedClient : c))
-    );
-    triggerToast(`Client "${updatedClient.name}" updated successfully`);
+  const handleUpdateClient = async (updatedClient: Client) => {
+    try {
+      const updated = await clientsApi.updateClient(updatedClient);
+      setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      triggerToast(`Client "${updated.name}" updated successfully`);
+    } catch (e: any) {
+      triggerToast(`Failed to update client: ${e.message || e}`);
+    }
   };
 
-  const handleToggleClientStatus = (clientId: string, currentStatus: 'Active' | 'Inactive') => {
-    const nextStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
-    setClients((prev) =>
-      prev.map((c) =>
-        c.id === clientId
-          ? {
-            ...c,
-            status: nextStatus,
-            isActive: nextStatus === 'Active',
-            updatedAt: new Date().toISOString(),
-          }
-          : c
-      )
-    );
+  const handleToggleClientStatus = async (clientId: string, currentStatus: 'Active' | 'Inactive') => {
+    try {
+      const updated = await clientsApi.toggleClientStatus(clientId, currentStatus);
+      setClients((prev) => prev.map((c) => (c.id === clientId ? updated : c)));
+    } catch (e: any) {
+      triggerToast(`Failed to update client status: ${e.message || e}`);
+    }
   };
 
-  const handleToggleUserStatus = (userId: string, currentStatus: 'Active' | 'Inactive') => {
-    const newStatus: 'Active' | 'Inactive' = currentStatus === 'Active' ? 'Inactive' : 'Active';
-    const newIsActive = newStatus === 'Active';
-    setUsersList((prev) =>
-      prev.map((u) =>
-        u.id === userId
-          ? { ...u, status: newStatus, isActive: newIsActive }
-          : u
-      )
-    );
-    triggerToast(`User account ${newStatus === 'Active' ? 'activated' : 'deactivated'} successfully.`);
+  const handleToggleUserStatus = async (userId: string, currentStatus: 'Active' | 'Inactive') => {
+    try {
+      const updated = await usersApi.toggleUserStatus(userId, currentStatus);
+      setUsersList((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      triggerToast(`User account ${updated.status === 'Active' ? 'activated' : 'deactivated'} successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to update user status: ${e.message || e}`);
+    }
   };
 
   return (

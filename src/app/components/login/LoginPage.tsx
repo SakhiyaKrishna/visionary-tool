@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
 import { User, Lock, ArrowRight, ShieldAlert } from 'lucide-react';
 import { AppUser } from '../../../types';
-import { DEFAULT_USERS } from '../../../constants/auth';
+import { login } from '../../api/auth';
+import { ApiError } from '../../api/client';
 
 interface LoginPageProps {
     onLogin: (user: AppUser) => void;
-    usersList?: AppUser[];
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, usersList = DEFAULT_USERS }) => {
-    const [username, setUsername] = useState('alex.vance@sangamwealth.com');
-    const [password, setPassword] = useState('password123');
+export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrorMsg(null);
 
-        const inputVal = username.trim().toLowerCase();
+        const inputVal = username.trim();
         if (!inputVal) {
             setErrorMsg('Please enter your username or email address.');
             return;
@@ -28,38 +29,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, usersList = DEFAU
             return;
         }
 
-        // Match strictly by email, id, full name, first name, email prefix, or role alias
-        const matchedUser = usersList.find((u) => {
-            const emailLower = u.email.toLowerCase();
-            const nameLower = u.name.toLowerCase();
-            const firstNameLower = nameLower.split(' ')[0];
-            const idLower = u.id.toLowerCase();
-            const emailPrefix = emailLower.split('@')[0];
-
-            return (
-                emailLower === inputVal ||
-                idLower === inputVal ||
-                nameLower === inputVal ||
-                firstNameLower === inputVal ||
-                emailPrefix === inputVal ||
-                (inputVal === 'superadmin@sangamwealth.com' && u.role === 'super_admin') ||
-                (inputVal === 'admin@sangamwealth.com' && u.role === 'admin') ||
-                (inputVal === 'staff@sangamwealth.com' && u.role === 'staff')
-            );
-        });
-
-        if (!matchedUser) {
-            setErrorMsg('Invalid username or email. Account does not exist.');
-            return;
+        setIsSubmitting(true);
+        try {
+            const user = await login(inputVal, password);
+            onLogin(user);
+        } catch (e) {
+            if (e instanceof ApiError && e.statusCode === 404) {
+                setErrorMsg('Invalid username or email. Account does not exist.');
+            } else if (e instanceof ApiError && e.statusCode === 401) {
+                setErrorMsg('Incorrect password. Please try again.');
+            } else {
+                setErrorMsg('Could not reach the server. Please try again.');
+            }
+        } finally {
+            setIsSubmitting(false);
         }
-
-        const expectedPassword = matchedUser.password || 'password123';
-        if (password !== expectedPassword) {
-            setErrorMsg('Incorrect password. Please try again.');
-            return;
-        }
-
-        onLogin(matchedUser);
     };
 
     return (
@@ -120,9 +104,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, usersList = DEFAU
 
                     <button
                         type="submit"
-                        className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 mt-2"
+                        disabled={isSubmitting}
+                        className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 mt-2"
                     >
-                        <span>Sign In</span>
+                        <span>{isSubmitting ? 'Signing in…' : 'Sign In'}</span>
                         <ArrowRight className="w-4 h-4" />
                     </button>
                 </form>
