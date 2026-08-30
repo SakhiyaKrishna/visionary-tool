@@ -5,10 +5,9 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  User as UserIcon,
-  Lock
+  User as UserIcon
 } from 'lucide-react';
-import { ActiveTab, AppUser } from '../../types';
+import { ActiveTab, AppUser } from '../../../types';
 import { menuItems } from './constants';
 
 interface SidebarNavigationProps {
@@ -88,31 +87,26 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
             {/* Menu Icons in Collapsed Mode */}
             <div className="w-full space-y-2 pt-3 border-t border-teal-100 flex flex-col items-center">
-              {menuItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                const hasPermission =
-                  !item.requiredPermission || currentUser.permissions[item.requiredPermission];
+              {menuItems
+                .filter((item) => !item.requiredPermission || currentUser.permissions[item.requiredPermission])
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
 
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => onTabChange(item.id)}
-                    title={`${item.label} ${!hasPermission ? '(Restricted)' : ''}`}
-                    className={`p-2.5 rounded-xl transition-all cursor-pointer relative ${isActive
-                      ? 'bg-teal-600 text-white shadow-xs'
-                      : hasPermission
-                        ? 'text-slate-500 hover:text-teal-900 hover:bg-teal-50'
-                        : 'text-slate-300 hover:text-slate-500'
-                      }`}
-                  >
-                    <Icon className="w-4 h-4 stroke-[2.5]" />
-                    {!hasPermission && (
-                      <Lock className="w-2.5 h-2.5 text-amber-500 absolute top-1 right-1" />
-                    )}
-                  </button>
-                );
-              })}
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onTabChange(item.id)}
+                      title={item.label}
+                      className={`p-2.5 rounded-xl transition-all cursor-pointer relative ${isActive
+                        ? 'bg-teal-600 text-white shadow-xs'
+                        : 'text-slate-500 hover:text-teal-900 hover:bg-teal-50'
+                        }`}
+                    >
+                      <Icon className="w-4 h-4 stroke-[2.5]" />
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
@@ -160,35 +154,28 @@ export const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
               Main Menu
             </p>
 
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              const hasPermission =
-                !item.requiredPermission || currentUser.permissions[item.requiredPermission];
+            {menuItems
+              .filter((item) => !item.requiredPermission || currentUser.permissions[item.requiredPermission])
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
 
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => onTabChange(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${isActive
-                    ? 'bg-teal-600 text-white shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-teal-900 hover:bg-slate-100/80'
-                    }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className="w-4 h-4 stroke-[2.5] shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </div>
-
-                  {!hasPermission && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md shrink-0">
-                      <Lock className="w-2.5 h-2.5" />
-                      Restricted
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onTabChange(item.id)}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${isActive
+                      ? 'bg-teal-600 text-white shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-teal-900 hover:bg-slate-100/80'
+                      }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="w-4 h-4 stroke-[2.5] shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </div>
+                  </button>
+                );
+              })}
           </div>
         </div>
 

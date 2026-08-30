@@ -1,5 +1,5 @@
 import React from "react";
-import { ActiveTab } from "../../types";
+import { ActiveTab } from "../../../types";
 import {
   Home,
   ListTodo,
@@ -18,7 +18,7 @@ export const menuItems: {
 }[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "tasks", label: "TASK MANAGEMENT", icon: ListTodo },
-  // { id: "clients", label: "CLIENT MANAGEMENT", icon: Briefcase },
+  { id: "clients", label: "CLIENT MANAGEMENT", icon: Briefcase },
   // {
   //   id: "leads",
   //   label: "LEAD MANAGEMENT",
@@ -26,11 +26,11 @@ export const menuItems: {
   //   requiredPermission: "canViewLeads",
   //   roleRestricted: true,
   // },
-  // {
-  //   id: "users",
-  //   label: "USERS & ROLES",
-  //   icon: Shield,
-  //   requiredPermission: "canManageUsers",
-  //   roleRestricted: true,
-  // },
+  {
+    id: "users",
+    label: "USERS & ROLES",
+    icon: Shield,
+    requiredPermission: "canManageUsers",
+    roleRestricted: true,
+  },
 ];

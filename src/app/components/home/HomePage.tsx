@@ -10,7 +10,7 @@ import {
   Shield,
   User as UserIcon
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, ActiveTab, AppUser } from '../../types';
+import { Task, Client, RemoteTeamMember, ActiveTab, AppUser } from '../../../types';
 
 interface HomePageProps {
   tasks: Task[];

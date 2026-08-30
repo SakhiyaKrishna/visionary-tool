@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Clock, Building2, User, ChevronDown, AlertCircle } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskPriority, TaskStatus, TaskType } from '../../types';
+import { Task, Client, RemoteTeamMember, TaskPriority, TaskStatus, TaskType } from '../../../types';
 
 interface NewTaskModalProps {
   clients: Client[];
@@ -231,15 +231,55 @@ export const NewTaskModal: React.FC<NewTaskModalProps> = ({
                   onChange={(e) => setClientId(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg py-2 pl-2.5 pr-8 text-xs appearance-none truncate cursor-pointer focus:ring-2 focus:ring-teal-500/20"
                 >
-                  <option value="" className="truncate">None</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id} className="truncate">{c.name}</option>
-                  ))}
+                  <option value="" className="truncate">None / Internal</option>
+                  {clients.map((c) => {
+                    const isInactive = c.status === 'Inactive' || c.isActive === false;
+                    return (
+                      <option key={c.id} value={c.id} className="truncate">
+                        {c.name} {isInactive ? '(Inactive)' : ''}
+                      </option>
+                    );
+                  })}
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           </div>
+
+          {/* Selected Client Summary Card from Client Management */}
+          {(() => {
+            const selectedClient = clients.find((c) => c.id === clientId);
+            if (!selectedClient) return null;
+            const isInactive = selectedClient.status === 'Inactive' || selectedClient.isActive === false;
+
+            return (
+              <div className="bg-teal-50/70 border border-teal-200/80 rounded-xl p-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <Building2 className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-teal-950 text-xs truncate">{selectedClient.name}</span>
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border ${isInactive
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}
+                      >
+                        {selectedClient.status || 'Active'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px] text-slate-600 font-mono mt-0.5 flex-wrap">
+                      {selectedClient.panNo && <span>PAN: {selectedClient.panNo}</span>}
+                      {selectedClient.email && <span>{selectedClient.email}</span>}
+                      {selectedClient.mobile && <span>Ph: {selectedClient.mobile}</span>}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Row 4: Start Date, Due Date, Type */}
           <div className="grid grid-cols-3 gap-3">

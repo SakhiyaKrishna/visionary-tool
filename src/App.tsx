@@ -1,8 +1,6 @@
-import React, { useState } from 'react';
-import { CheckCircle2, X, Lock } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { CheckCircle2, X, Lock, Sparkles } from 'lucide-react';
 import {
-  INITIAL_CLIENTS,
-  INITIAL_TASKS,
   INITIAL_TEAM_MEMBERS
 } from './mockData';
 import {
@@ -11,34 +9,83 @@ import {
   RemoteTeamMember,
   Task,
   TaskStatus,
-  AppUser
+  AppUser,
+  UserRole
 } from './types';
-import { DEFAULT_USERS } from './constants/auth';
-import { LoginPage } from './components/login/LoginPage';
-// import { UserManagementModule } from './components/user-management/UserManagementModule';
-import { SidebarNavigation } from './components/navigation/SidebarNavigation';
-import { HomePage } from './components/home/HomePage';
-import { TaskManagementModule } from './components/task-management/TaskManagementModule';
-// import { ClientManagementModule } from './components/client-management/ClientManagementModule';
-// import { LeadManagementModule } from './components/lead-management/LeadManagementModule';
-// import { PerformanceTrackerModule } from './components/lead-management/PerformanceTrackerModule';
-import { TaskModal } from './components/task-management/TaskModal';
-import { NewTaskModal } from './components/task-management/NewTaskModal';
-import { NewClientModal } from './components/client-management/NewClientModal';
-import { ClientPortalModal } from './components/client-management/ClientPortalModal';
+import { clearBackendSession } from './app/api/auth';
+import * as tasksApi from './app/api/tasks';
+import * as clientsApi from './app/api/clients';
+import * as usersApi from './app/api/users';
+import { LoginPage } from './app/components/login/LoginPage';
+import { SidebarNavigation } from './app/components/navigation/SidebarNavigation';
+import { UserManagementModule } from './app/components/user-management/UserManagementModule';
+import { HomePage } from './app/components/home/HomePage';
+import { TaskManagementModule } from './app/components/task-management/TaskManagementModule';
+import { ClientManagementModule } from './app/components/client-management/ClientManagementModule';
+import { LeadManagementModule } from './app/components/lead-management/LeadManagementModule';
+import { PerformanceTrackerModule } from './app/components/lead-management/PerformanceTrackerModule';
+import { TaskModal } from './app/components/task-management/TaskModal';
+import { NewTaskModal } from './app/components/task-management/NewTaskModal';
 
 export default function App() {
   // Authentication & Users State
-  const [usersList, setUsersList] = useState<AppUser[]>(DEFAULT_USERS);
+  // Login authenticates against the real backend (see lib/api/auth.ts); the
+  // resulting session token is used for all subsequent API calls below.
+  // usersList is refreshed from the live Users API once authenticated.
+  const [usersList, setUsersList] = useState<AppUser[]>([]);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
 
   // Global Navigation State
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
 
   // Global Data State
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
   const [teamMembers] = useState<RemoteTeamMember[]>(INITIAL_TEAM_MEMBERS);
+
+  // Fetch live Tasks/Clients/Users from the backend once authenticated
+  useEffect(() => {
+    if (!currentUser) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const [tasksResult, clientsResult, usersResult] = await Promise.allSettled([
+          tasksApi.listTasks(),
+          clientsApi.listClients(),
+          // GET /users is admin-only on the backend — skip it for roles that
+          // can't manage users rather than letting its 403 fail the batch.
+          currentUser.permissions.canManageUsers
+            ? usersApi.listUsers()
+            : Promise.resolve<AppUser[]>([]),
+        ]);
+        if (cancelled) return;
+
+        if (tasksResult.status === 'fulfilled') setTasks(tasksResult.value);
+        if (clientsResult.status === 'fulfilled') setClients(clientsResult.value);
+        if (usersResult.status === 'fulfilled') setUsersList(usersResult.value);
+
+        const failed = [tasksResult, clientsResult, usersResult].some(
+          (r) => r.status === 'rejected',
+        );
+        if (failed) {
+          console.error(
+            'Failed to load some data from API',
+            [tasksResult, clientsResult, usersResult].filter((r) => r.status === 'rejected'),
+          );
+          triggerToast('Some data could not be loaded from the backend.');
+        }
+      } catch (e) {
+        console.error('Failed to load data from API', e);
+        triggerToast('Could not reach the backend API — showing empty state.');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -70,6 +117,7 @@ export default function App() {
   // Logout Handler
   const handleLogout = () => {
     setCurrentUser(null);
+    clearBackendSession();
     try {
       localStorage.removeItem('sw_active_user');
     } catch (e) {
@@ -78,67 +126,139 @@ export default function App() {
     triggerToast("Logged out successfully.");
   };
 
+  // User Management Handlers
+  const handleAddUser = async (newUser: AppUser) => {
+    try {
+      const created = await usersApi.createUser(newUser);
+      setUsersList((prev) => [...prev, created]);
+      triggerToast(`User ${created.name} added successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to add user: ${e.message || e}`);
+    }
+  };
+
+  const handleUpdateUserRole = async (userId: string, newRole: UserRole) => {
+    try {
+      const updated = await usersApi.updateUserRole(userId, newRole);
+      setUsersList((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      triggerToast(`Role updated successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to update role: ${e.message || e}`);
+    }
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    try {
+      await usersApi.deleteUser(userId);
+      setUsersList((prev) => prev.filter((u) => u.id !== userId));
+      triggerToast(`User removed successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to remove user: ${e.message || e}`);
+    }
+  };
+
   // Modals
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState<boolean>(false);
-  const [isNewClientModalOpen, setIsNewClientModalOpen] = useState<boolean>(false);
-  const [selectedPortalClient, setSelectedPortalClient] = useState<Client | null>(null);
 
-  // AI Generated Report State
-  const [aiReportModalData, setAiReportModalData] = useState<{ clientName: string; reportSummary: string; aiNote: string } | null>(null);
-  const [aiInsightsData, setAiInsightsData] = useState<{ insights: string[]; aiNote: string } | null>(null);
+  // Performance Insights Handler (Client-side)
+  const handleFetchAiInsights = () => {
+    triggerToast('Analyzing team performance metrics...');
+    const avgVelocity = Math.round(teamMembers.reduce((acc, m) => acc + m.velocityScore, 0) / (teamMembers.length || 1));
+    const avgCsat = (teamMembers.reduce((acc, m) => acc + m.csatAvg, 0) / (teamMembers.length || 1)).toFixed(2);
+    const completedTasks = tasks.filter((t) => t.status === 'completed').length;
+  };
 
   // Check permission for active tab
   const hasAccessToActiveTab = () => {
     if (!currentUser) return false;
     if (activeTab === 'home' || activeTab === 'tasks' || activeTab === 'clients') return true;
     if (activeTab === 'leads') return currentUser.permissions.canViewLeads;
+    // if (activeTab === 'performance') return currentUser.permissions.canViewPerformance;
     if (activeTab === 'users') return currentUser.permissions.canManageUsers;
     return true;
   };
 
   // Render Login Page if not authenticated
   if (!currentUser) {
-    return <LoginPage onLogin={handleLogin} usersList={usersList} />;
+    return <LoginPage onLogin={handleLogin} />;
   }
 
   // Task Handlers
-  const handleUpdateTaskStatus = (taskId: string, newStatus: TaskStatus) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus, updatedAt: new Date().toISOString() } : t))
-    );
+  const handleUpdateTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
+    try {
+      const updated = await tasksApi.updateTaskStatus(taskId, newStatus);
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+    } catch (e: any) {
+      triggerToast(`Failed to update task status: ${e.message || e}`);
+    }
   };
 
-  const handleUpdateTask = (updatedTask: Task) => {
-    setTasks((prev) => prev.map((t) => (t.id === updatedTask.id ? updatedTask : t)));
+  const handleUpdateTask = async (updatedTask: Task) => {
+    try {
+      const updated = await tasksApi.updateTask(updatedTask);
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    } catch (e: any) {
+      triggerToast(`Failed to update task: ${e.message || e}`);
+    }
   };
 
-  const handleCreateTask = (
+  const handleCreateTask = async (
     newTaskData: Omit<Task, 'id' | 'commentsCount' | 'updatedAt'>
   ) => {
-    const created: Task = {
-      ...newTaskData,
-      id: `task-${Date.now()}`,
-      commentsCount: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setTasks((prev) => [created, ...prev]);
-    triggerToast("Task added successfully");
+    try {
+      const created = await tasksApi.createTask(newTaskData);
+      setTasks((prev) => [created, ...prev]);
+      triggerToast("Task added successfully");
+    } catch (e: any) {
+      triggerToast(`Failed to add task: ${e.message || e}`);
+    }
   };
 
-  const handleCreateClient = (newClient: Client) => {
-    setClients((prev) => [newClient, ...prev]);
+  // Client Handlers
+  const handleCreateClient = async (newClientData: Omit<Client, 'id'>) => {
+    try {
+      const created = await clientsApi.createClient(newClientData);
+      setClients((prev) => [created, ...prev]);
+      triggerToast(`Client "${created.name}" added successfully`);
+    } catch (e: any) {
+      triggerToast(`Failed to add client: ${e.message || e}`);
+    }
   };
 
-  if (!currentUser) {
-    return <LoginPage onLogin={handleLogin} usersList={usersList} />;
-  }
+  const handleUpdateClient = async (updatedClient: Client) => {
+    try {
+      const updated = await clientsApi.updateClient(updatedClient);
+      setClients((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      triggerToast(`Client "${updated.name}" updated successfully`);
+    } catch (e: any) {
+      triggerToast(`Failed to update client: ${e.message || e}`);
+    }
+  };
+
+  const handleToggleClientStatus = async (clientId: string, currentStatus: 'Active' | 'Inactive') => {
+    try {
+      const updated = await clientsApi.toggleClientStatus(clientId, currentStatus);
+      setClients((prev) => prev.map((c) => (c.id === clientId ? updated : c)));
+    } catch (e: any) {
+      triggerToast(`Failed to update client status: ${e.message || e}`);
+    }
+  };
+
+  const handleToggleUserStatus = async (userId: string, currentStatus: 'Active' | 'Inactive') => {
+    try {
+      const updated = await usersApi.toggleUserStatus(userId, currentStatus);
+      setUsersList((prev) => prev.map((u) => (u.id === userId ? updated : u)));
+      triggerToast(`User account ${updated.status === 'Active' ? 'activated' : 'deactivated'} successfully.`);
+    } catch (e: any) {
+      triggerToast(`Failed to update user status: ${e.message || e}`);
+    }
+  };
 
   return (
     <div className={`min-h-screen bg-teal-50/30 text-slate-900 font-sans antialiased selection:bg-teal-200 selection:text-teal-900 relative`}>
 
-      {/* 2. Main Flex Container: Left Sidebar Navigation & Right Workspace */}
+      {/* Main Flex Container: Left Sidebar Navigation & Right Workspace */}
       <div className="flex flex-col lg:flex-row min-h-[calc(100vh-45px)]">
 
         {/* Left Side Navigation Bar */}
@@ -209,14 +329,13 @@ export default function App() {
                   />
                 )}
 
-                {/* {activeTab === 'clients' && (
+                {activeTab === 'clients' && (
                   <ClientManagementModule
                     clients={clients}
-                    tasks={tasks}
-                    onOpenNewClientModal={() => setIsNewClientModalOpen(true)}
-                    onGenerateAiReport={handleGenerateAiReport}
-                    onSelectClientPortal={(client) => setSelectedPortalClient(client)}
-                    currentUser={currentUser}
+                    onAddClient={handleCreateClient}
+                    onUpdateClient={handleUpdateClient}
+                    onToggleClientStatus={handleToggleClientStatus}
+                    onTriggerToast={triggerToast}
                   />
                 )}
 
@@ -224,15 +343,24 @@ export default function App() {
                   <LeadManagementModule />
                 )}
 
+                {/* {activeTab === 'performance' && (
+                  <PerformanceTrackerModule
+                    teamMembers={teamMembers}
+                    tasks={tasks}
+                    onFetchAiInsights={handleFetchAiInsights}
+                  />
+                )} */}
+
                 {activeTab === 'users' && (
                   <UserManagementModule
                     currentUser={currentUser}
                     usersList={usersList}
                     onAddUser={handleAddUser}
                     onUpdateUserRole={handleUpdateUserRole}
+                    onToggleUserStatus={handleToggleUserStatus}
                     onDeleteUser={handleDeleteUser}
                   />
-                )} */}
+                )}
               </>
             )}
           </main>
@@ -262,56 +390,6 @@ export default function App() {
         />
       )}
 
-      {/* New Client Modal */}
-      {isNewClientModalOpen && (
-        <NewClientModal
-          onClose={() => setIsNewClientModalOpen(false)}
-          onCreateClient={handleCreateClient}
-        />
-      )}
-
-      {/* Client Portal Modal */}
-      {selectedPortalClient && (
-        <ClientPortalModal
-          client={selectedPortalClient}
-          tasks={tasks}
-          onClose={() => setSelectedPortalClient(null)}
-        />
-      )}
-
-      {/* AI Client Report Modal */}
-      {aiReportModalData && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-teal-200 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">
-                AI Client Update • {aiReportModalData.clientName}
-              </h3>
-              <button
-                onClick={() => setAiReportModalData(null)}
-                className="text-slate-400 hover:text-slate-700 text-xs font-bold"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">
-              {aiReportModalData.reportSummary}
-            </div>
-            {aiReportModalData.aiNote && (
-              <p className="text-[10px] text-teal-700 font-mono">{aiReportModalData.aiNote}</p>
-            )}
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={() => setAiReportModalData(null)}
-                className="px-4 py-2 bg-teal-600 text-white text-xs font-bold rounded-xl hover:bg-teal-700 cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-[100] flex items-center gap-3 bg-teal-950 text-white px-4 py-3 rounded-2xl shadow-2xl border border-teal-500/50 animate-in slide-in-from-top-3 fade-in duration-200 max-w-sm">
@@ -331,3 +409,4 @@ export default function App() {
     </div>
   );
 }
+

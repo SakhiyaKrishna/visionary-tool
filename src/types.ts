@@ -50,20 +50,27 @@ export interface Task {
 export interface Client {
   id: string;
   name: string;
-  industry: string;
-  tier: "Enterprise Retainer" | "Growth Retainer" | "Project Based";
-  status: "Active" | "Onboarding" | "Review";
-  contactName: string;
-  contactEmail: string;
-  timezone: string;
-  retainerHoursMonthly: number;
-  hoursUsedThisMonth: number;
-  hourlyRate: number;
-  npsScore: number;
-  healthStatus: "Excellent" | "Good" | "At Risk";
-  activeProjectsCount: number;
-  contractRenewalDate: string;
-  communicationNote: string;
+  panNo: string;
+  dob: string; // Date of Birth (YYYY-MM-DD)
+  mobile: string;
+  email: string;
+  status: "Active" | "Inactive";
+  isActive?: boolean;
+  industry?: string;
+  tier?: "Enterprise Retainer" | "Growth Retainer" | "Project Based" | string;
+  contactName?: string;
+  contactEmail?: string;
+  timezone?: string;
+  retainerHoursMonthly?: number;
+  hoursUsedThisMonth?: number;
+  hourlyRate?: number;
+  npsScore?: number;
+  healthStatus?: "Excellent" | "Good" | "At Risk";
+  activeProjectsCount?: number;
+  contractRenewalDate?: string;
+  communicationNote?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface RemoteTeamMember {
@@ -124,4 +131,6 @@ export interface AppUser {
   title: string;
   department: string;
   permissions: UserPermissions;
+  status?: "Active" | "Inactive";
+  isActive?: boolean;
 }

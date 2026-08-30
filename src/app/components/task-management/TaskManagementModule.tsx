@@ -24,7 +24,7 @@ import {
   X,
   Columns
 } from 'lucide-react';
-import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskViewMode } from '../../types';
+import { Task, Client, RemoteTeamMember, TaskStatus, TaskPriority, TaskViewMode } from '../../../types';
 
 const ALL_COLUMNS: { key: TaskStatus; title: string; color: string; badgeBg: string; description: string }[] = [
   { key: 'todo', title: 'Todo', color: 'border-teal-300', badgeBg: 'bg-teal-50 text-teal-800 border border-teal-200', description: 'Queued for execution' },
@@ -116,19 +116,45 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
     setSelectedStatusColumns(['todo', 'in_progress', 'on_hold', 'in_review', 'waiting_client', 'waiting_amc']);
   };
 
+  const getClient = (clientId?: string) => {
+    if (!clientId) return null;
+    return clients.find((c) => c.id === clientId || c.name.toLowerCase() === clientId.toLowerCase()) || null;
+  };
+
+  const getClientName = (clientId?: string) => {
+    const client = getClient(clientId);
+    return client ? client.name : (clientId && clientId !== '' ? clientId : 'Internal / No Client');
+  };
+
+  const getAssignee = (assigneeId: string) => {
+    return teamMembers.find((m) => m.id === assigneeId);
+  };
+
   // Filter tasks based on search & dropdowns
   const filteredTasks = tasks.filter((t) => {
-    const matchesSearch =
-      t.title.toLowerCase().includes(activeSearch.toLowerCase()) ||
-      t.description.toLowerCase().includes(activeSearch.toLowerCase());
+    const clientObj = getClient(t.clientId);
+    const clientName = clientObj?.name || t.clientId || '';
 
-    const matchesClient = selectedClientFilter === 'all' || t.clientId === selectedClientFilter;
+    const matchesSearch =
+      !activeSearch.trim() ||
+      t.title.toLowerCase().includes(activeSearch.toLowerCase()) ||
+      t.description.toLowerCase().includes(activeSearch.toLowerCase()) ||
+      clientName.toLowerCase().includes(activeSearch.toLowerCase());
+
+    const matchesClient =
+      selectedClientFilter === 'all'
+        ? true
+        : selectedClientFilter === 'none'
+          ? !t.clientId || t.clientId === ''
+          : t.clientId === selectedClientFilter || (clientObj && clientObj.id === selectedClientFilter);
+
     const matchesAssignee =
       selectedAssigneeFilter === 'all'
         ? true
         : selectedAssigneeFilter === 'unassigned'
           ? !t.assigneeId || !teamMembers.some((m) => m.id === t.assigneeId)
           : t.assigneeId === selectedAssigneeFilter;
+
     const matchesPriority = selectedPriorityFilter === 'all' || t.priority === selectedPriorityFilter;
 
     return matchesSearch && matchesClient && matchesAssignee && matchesPriority;
@@ -188,27 +214,19 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
     }
   };
 
-  const getClientName = (clientId: string) => {
-    return clients.find((c) => c.id === clientId)?.name || 'Internal Task';
-  };
-
-  const getAssignee = (assigneeId: string) => {
-    return teamMembers.find((m) => m.id === assigneeId);
-  };
-
   return (
     <div className="space-y-6">
       {/* Top Header Section with Title & Create Task Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-teal-100/90 shadow-2xs">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-black text-teal-950 tracking-tight">Task Board</h1>
+            <h1 className="text-xl font-black text-teal-950 tracking-tight">Task Management</h1>
             <span className="px-2.5 py-0.5 text-xs font-mono font-bold bg-teal-50 text-teal-800 rounded-full border border-teal-200">
-              {filteredTasks.length} Tasks
+              {filteredTasks.length} {filteredTasks.length === 1 ? 'Task' : 'Tasks'}
             </span>
           </div>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Manage client deliverables and track progress
+            Manage client deliverables and team execution across stages
           </p>
         </div>
 
@@ -335,6 +353,131 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>Create Task</span>
           </button>
+        </div>
+      </div>
+
+      {/* FILTER & VIEW CONTROLS TOOLBAR */}
+      <div className="bg-white p-4 rounded-2xl border border-teal-100/90 shadow-2xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Search Bar */}
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search tasks, descriptions, or client name..."
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200/80 rounded-xl pl-9 pr-8 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+            />
+            {localSearch && (
+              <button
+                onClick={() => setLocalSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Filter Dropdowns Grid */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Client Filter Dropdown */}
+            <div className="relative flex-1 sm:flex-none min-w-[170px]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <Building2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                <select
+                  value={selectedClientFilter}
+                  onChange={(e) => setSelectedClientFilter(e.target.value)}
+                  className={`w-full bg-slate-50 border rounded-xl py-2 pl-2.5 pr-8 text-xs font-semibold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition-all ${selectedClientFilter !== 'all'
+                    ? 'border-teal-500 bg-teal-50/50 text-teal-950 ring-1 ring-teal-500/20'
+                    : 'border-slate-200/80 text-slate-700'
+                    }`}
+                >
+                  <option value="all">All Clients ({clients.length})</option>
+                  {clients.map((c) => {
+                    const clientTaskCount = tasks.filter(
+                      (t) => t.clientId === c.id || t.clientId?.toLowerCase() === c.name.toLowerCase()
+                    ).length;
+                    const isInactive = c.status === 'Inactive' || c.isActive === false;
+                    return (
+                      <option key={c.id} value={c.id}>
+                        {c.name} {isInactive ? '(Inactive)' : ''} ({clientTaskCount})
+                      </option>
+                    );
+                  })}
+                  <option value="none">Internal / No Client</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Assignee Filter Dropdown */}
+            <div className="relative flex-1 sm:flex-none min-w-[150px]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <Users className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                <select
+                  value={selectedAssigneeFilter}
+                  onChange={(e) => setSelectedAssigneeFilter(e.target.value)}
+                  className={`w-full bg-slate-50 border rounded-xl py-2 pl-2.5 pr-8 text-xs font-semibold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition-all ${selectedAssigneeFilter !== 'all'
+                    ? 'border-teal-500 bg-teal-50/50 text-teal-950 ring-1 ring-teal-500/20'
+                    : 'border-slate-200/80 text-slate-700'
+                    }`}
+                >
+                  <option value="all">All Assignees</option>
+                  <option value="unassigned">Unassigned Tasks</option>
+                  {teamMembers.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Priority Filter Dropdown */}
+            <div className="relative flex-1 sm:flex-none min-w-[130px]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                <AlertCircle className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                <select
+                  value={selectedPriorityFilter}
+                  onChange={(e) => setSelectedPriorityFilter(e.target.value)}
+                  className={`w-full bg-slate-50 border rounded-xl py-2 pl-2.5 pr-8 text-xs font-semibold appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition-all ${selectedPriorityFilter !== 'all'
+                    ? 'border-teal-500 bg-teal-50/50 text-teal-950 ring-1 ring-teal-500/20'
+                    : 'border-slate-200/80 text-slate-700'
+                    }`}
+                >
+                  <option value="all">All Priorities</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* View Mode & Swimlane Controls */}
+            <div className="flex items-center gap-2 pl-1 border-l border-slate-200">
+              {/* Reset Filters */}
+              {(selectedClientFilter !== 'all' || selectedAssigneeFilter !== 'all' || selectedPriorityFilter !== 'all' || localSearch.trim() !== '') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedClientFilter('all');
+                    setSelectedAssigneeFilter('all');
+                    setSelectedPriorityFilter('all');
+                    setLocalSearch('');
+                  }}
+                  className="flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-800 px-2 py-1.5 rounded-lg hover:bg-rose-50 cursor-pointer transition-colors"
+                  title="Reset all filters"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -491,7 +634,9 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                                   </div>
                                 ) : (
                                   colTasks.map((task) => {
-                                    const clientName = getClientName(task.clientId);
+                                    const clientObj = getClient(task.clientId);
+                                    const clientName = clientObj ? clientObj.name : (task.clientId || 'Internal Task');
+                                    const isClientInactive = clientObj?.status === 'Inactive' || clientObj?.isActive === false;
                                     const completedSubtasks = task.subtasks.filter((s) => s.completed).length;
 
                                     return (
@@ -520,11 +665,15 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                                         {/* Top Badges */}
                                         <div className="flex items-center justify-between gap-2 mb-1.5">
                                           <div className="flex items-center gap-1.5 truncate max-w-[190px]">
-                                            <span className="text-[10px] font-black text-teal-900 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200 uppercase tracking-tight truncate">
-                                              {clientName}
+                                            <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md border uppercase tracking-tight truncate ${isClientInactive
+                                              ? 'bg-slate-100 text-slate-600 border-slate-300'
+                                              : 'text-teal-900 bg-teal-50 border-teal-200'
+                                              }`}>
+                                              <Building2 className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                                              <span className="truncate">{clientName}</span>
                                             </span>
                                             <span className="text-[9px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 uppercase font-mono">
-                                              {task.type || 'Feature'}
+                                              {task.type || 'Task'}
                                             </span>
                                           </div>
                                           {getPriorityBadge(task.priority)}
@@ -623,7 +772,9 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
 
                       <div className="space-y-3 flex-1 overflow-y-auto pr-1">
                         {columnTasks.map((task) => {
-                          const clientName = getClientName(task.clientId);
+                          const clientObj = getClient(task.clientId);
+                          const clientName = clientObj ? clientObj.name : (task.clientId || 'Internal Task');
+                          const isClientInactive = clientObj?.status === 'Inactive' || clientObj?.isActive === false;
                           const assignee = getAssignee(task.assigneeId);
                           return (
                             <div
@@ -634,20 +785,24 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                                 setDraggedTaskId(task.id);
                               }}
                               onClick={() => onSelectTask(task)}
-                              className="bg-white rounded-xl p-3.5 border shadow-2xs hover:shadow-md cursor-grab"
+                              className="bg-white rounded-xl p-3.5 border shadow-2xs hover:shadow-md cursor-grab transition-all group"
                             >
                               <div className="flex items-center justify-between gap-2 mb-2">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-[10px] font-black text-teal-900 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200">
-                                    {clientName}
+                                <div className="flex items-center gap-1.5 truncate max-w-[180px]">
+                                  <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md border uppercase tracking-tight truncate ${isClientInactive
+                                    ? 'bg-slate-100 text-slate-600 border-slate-300'
+                                    : 'text-teal-900 bg-teal-50 border-teal-200'
+                                    }`}>
+                                    <Building2 className="w-2.5 h-2.5 shrink-0 opacity-70" />
+                                    <span className="truncate">{clientName}</span>
                                   </span>
                                   <span className="text-[9px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 uppercase font-mono">
-                                    {task.type || 'Feature'}
+                                    {task.type || 'Task'}
                                   </span>
                                 </div>
                                 {getPriorityBadge(task.priority)}
                               </div>
-                              <h4 className="text-sm font-black text-teal-950">{task.title}</h4>
+                              <h4 className="text-sm font-black text-teal-950 group-hover:text-teal-600 transition-colors">{task.title}</h4>
                               <p className="text-[11px] text-slate-500 line-clamp-2 mt-1">{task.description}</p>
                               <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                                 <span className="font-mono text-slate-600 text-[11px] flex items-center gap-1">
@@ -655,7 +810,10 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
                                   <span>Due: {task.dueDate || '2026-08-05'}</span>
                                 </span>
                                 {assignee && (
-                                  <img src={assignee.avatar} alt={assignee.name} className="w-6 h-6 rounded-full object-cover" />
+                                  <div className="flex items-center gap-1.5" title={assignee.name}>
+                                    <img src={assignee.avatar} alt={assignee.name} className="w-5 h-5 rounded-full object-cover" />
+                                    <span className="text-[11px] font-semibold text-slate-700">{assignee.name.split(' ')[0]}</span>
+                                  </div>
                                 )}
                               </div>
                             </div>
@@ -678,7 +836,6 @@ export const TaskManagementModule: React.FC<TaskManagementModuleProps> = ({
           </div>
         </div>
       )}
-
     </div>
   );
 };
